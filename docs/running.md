@@ -18,8 +18,8 @@ The first `embed` stage downloads CLIP ViT-B/32 from Hugging Face (about 600 MB)
 
 The run is set up to sit next to another job on the 5090 (the `resources` section of each config):
 
-- It caps itself at 40% of GPU memory (about 12.8 GB). If it goes over, this run gets the out-of-memory error, not your other job.
-- It refuses to start a stage if less than 10 GB is free.
+- It caps itself at 20% of GPU memory (about 6.4 GB; the pilot peaked at 2.2 GB). If it goes over, this run gets the out-of-memory error, not your other job.
+- It refuses to start a stage if less than 7 GB is free.
 - It uses at most 6 data loader workers and 8 CPU threads, at lower CPU priority.
 - It frees CLIP from the GPU after embedding, so training only holds the classifier.
 
@@ -53,6 +53,15 @@ python scripts/run_all.py --config configs/pilot.yaml
 ```
 
 If anything crashes here, fix it before the full run. Check `artifacts/pilot/resources.jsonl` for time and peak GPU memory per stage. The full run is roughly 30 to 40 times the work of the pilot's `run` stage.
+
+## 2b. Estimate the full run's time
+
+```bash
+python scripts/run_all.py --config configs/default.yaml --stage prepare
+python scripts/benchmark.py --config configs/default.yaml
+```
+
+It times the real training and eval loaders on this machine and prints an estimate for the run stage. If it says more than about a day, stop and send me the output before starting.
 
 ## 3. The real run, stage by stage
 

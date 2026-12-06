@@ -21,11 +21,11 @@ dataset:
 # Sharing the GPU with other research. Checked before every stage; see src/hem/resources.py.
 # Set these once before the real run and leave them: max_workers affects augmentation randomness.
 resources:
-  gpu_mem_fraction: 0.4      # hard cap for this process, about 12.8 GB of the 5090's 32 GB
-  min_free_vram_gb: 10       # stop at the start if less than this is free
+  gpu_mem_fraction: 0.2      # hard cap, about 6.4 GB; the pilot peaked at 2.2 GB
+  min_free_vram_gb: 7        # stop at the start if less than this is free
   max_workers: 6             # data loader workers per stage, out of 32 CPU threads
   cpu_threads: 8             # torch CPU threads
-  nice: 10                   # lower CPU priority than your other work (Linux)
+  nice: 10                   # lower CPU priority (Linux nice; below-normal on Windows if psutil is installed)
 
 clip:
   model: openai/clip-vit-base-patch32
