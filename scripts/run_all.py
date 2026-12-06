@@ -17,9 +17,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from hem.config import load_config  # noqa: E402
+from hem.config import artifacts_dir, load_config  # noqa: E402
 from hem.pipeline import stage_embed, stage_prepare, stage_run, stage_slices  # noqa: E402
 from hem.report import build_report  # noqa: E402
+from hem.resources import apply_limits, track_stage  # noqa: E402
 
 STAGES = ["prepare", "embed", "slices", "run", "report"]
 
@@ -34,6 +35,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     cfg = load_config(args.config)
+    applied = apply_limits(cfg)  # GPU cap, worker and thread caps, free-memory check
+    print("== resources", json.dumps(applied), flush=True)
     embedder = None
     if args.smoke:
         from hem.synthetic import FakeEmbedder, make_synthetic_dataset
@@ -43,24 +46,43 @@ def main(argv=None):
 
     for stage in STAGES if args.stage == "all" else [args.stage]:
         print(f"== {stage}", flush=True)
-        if stage == "prepare":
-            result = stage_prepare(cfg)
-            result.pop("class_counts", None)
-        elif stage == "embed":
-            if embedder is None:
-                from hem.embed import ClipEmbedder
-
-                c = cfg["clip"]
-                embedder = ClipEmbedder(c["model"], cfg.get("device", "cuda"), c["batch_size"], c.get("num_workers", 4))
-            result = stage_embed(cfg, embedder)
-            result["neighbor_purity"] = {"overall": result["neighbor_purity"]["overall"]}
-        elif stage == "slices":
-            result = stage_slices(cfg)
-        elif stage == "run":
-            result = {"rounds_written": stage_run(cfg, args.strategies, args.seeds)}
-        else:
-            result = build_report(cfg)["verdict"]
+        with track_stage(artifacts_dir(cfg), stage, applied):
+            result = run_stage(stage, cfg, args, embedder)
+        if stage == "embed":
+            embedder = None  # CLIP isn't needed after this; free its GPU memory before training
+            release_gpu()
         print(json.dumps(result, indent=1, default=str), flush=True)
+
+
+def run_stage(stage, cfg, args, embedder):
+    if stage == "prepare":
+        result = stage_prepare(cfg)
+        result.pop("class_counts", None)
+        return result
+    if stage == "embed":
+        if embedder is None:
+            from hem.embed import ClipEmbedder
+
+            c = cfg["clip"]
+            embedder = ClipEmbedder(c["model"], cfg.get("device", "cuda"), c["batch_size"], c.get("num_workers", 4))
+        result = stage_embed(cfg, embedder)
+        result["neighbor_purity"] = {"overall": result["neighbor_purity"]["overall"]}
+        return result
+    if stage == "slices":
+        return stage_slices(cfg)
+    if stage == "run":
+        return {"rounds_written": stage_run(cfg, args.strategies, args.seeds)}
+    return build_report(cfg)["verdict"]
+
+
+def release_gpu():
+    import gc
+
+    import torch
+
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
 
 
 if __name__ == "__main__":

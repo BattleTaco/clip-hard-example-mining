@@ -9,10 +9,29 @@ nvidia-smi                                  # GPU visible?
 conda create -n hem python=3.11 -y && conda activate hem
 git clone https://github.com/BattleTaco/clip-hard-example-mining && cd clip-hard-example-mining
 pip install -e .
-pytest -q                                   # 30 passed, about 10 s
+pytest -q                                   # 34 passed
 ```
 
 The first `embed` stage downloads CLIP ViT-B/32 from Hugging Face (about 600 MB), so the machine needs internet the first time.
+
+## Sharing the GPU with your other research
+
+The run is set up to sit next to another job on the 5090 (the `resources` section of each config):
+
+- It caps itself at 40% of GPU memory (about 12.8 GB). If it goes over, this run gets the out-of-memory error, not your other job.
+- It refuses to start a stage if less than 10 GB is free.
+- It uses at most 6 data loader workers and 8 CPU threads, at lower CPU priority.
+- It frees CLIP from the GPU after embedding, so training only holds the classifier.
+
+Before each stage, check there's room:
+
+```bash
+python scripts/check_capacity.py --config configs/default.yaml
+```
+
+It lists what's on the GPU right now and prints FAIL if this run won't fit. After the pilot, `artifacts/pilot/resources.jsonl` shows the real peak GPU memory and time per stage; if the peak is far under the cap, you can lower `gpu_mem_fraction` and `min_free_vram_gb` to leave your research more room. Settle `max_workers` before the real run and don't change it mid-run, since it affects augmentation randomness.
+
+To give the GPU back mid-run, Ctrl-C (or detach and kill the tmux session). Rerunning the same command skips every finished strategy and seed, so you lose at most the one in progress.
 
 ## 1. Data
 
@@ -33,7 +52,7 @@ find data/VMMRdb -type f | wc -l   # about 291,000 images
 python scripts/run_all.py --config configs/pilot.yaml
 ```
 
-If anything crashes here, fix it before the full run. Note how long `run` took; the full run is roughly 30 to 40 times the work.
+If anything crashes here, fix it before the full run. Check `artifacts/pilot/resources.jsonl` for time and peak GPU memory per stage. The full run is roughly 30 to 40 times the work of the pilot's `run` stage.
 
 ## 3. The real run, stage by stage
 
