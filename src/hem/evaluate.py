@@ -1,21 +1,83 @@
-"""Per-slice metrics with bootstrap confidence intervals."""
+"""Per-class and per-slice metrics, with bootstrap confidence intervals."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
 
 
-def define_failure_slices(model, val_ids, labels, n_classes: int) -> dict:
-    """Pick the worst classes on validation, then freeze them to a file. TODO."""
-    raise NotImplementedError
+def confusion(y: np.ndarray, pred: np.ndarray, n_classes: int) -> np.ndarray:
+    m = np.zeros((n_classes, n_classes), dtype=np.int64)
+    np.add.at(m, (np.asarray(y), np.asarray(pred)), 1)
+    return m
 
 
-def slice_accuracy(model, test_ids, labels, slices: dict) -> dict:
-    """Accuracy overall and per slice. TODO."""
-    raise NotImplementedError
+def per_class_accuracy(y: np.ndarray, pred: np.ndarray, n_classes: int) -> np.ndarray:
+    m = confusion(y, pred, n_classes)
+    totals = m.sum(axis=1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(totals > 0, np.diag(m) / totals, np.nan)
 
 
-def bootstrap_ci(values, n_resamples: int = 10_000, alpha: float = 0.05):
-    """Percentile CI. TODO."""
-    raise NotImplementedError
+def define_failure_slices(per_class_acc: np.ndarray, n_worst: int) -> list[int]:
+    """The n worst classes on val. Classes with no val images are skipped; ties break by class index."""
+    valid = [c for c in range(len(per_class_acc)) if not np.isnan(per_class_acc[c])]
+    valid.sort(key=lambda c: (per_class_acc[c], c))
+    return sorted(valid[:n_worst])
 
 
-def paired_difference_ci(a, b, n_resamples: int = 10_000, alpha: float = 0.05):
-    """CI on strategy A minus strategy B, paired by seed and test image. TODO."""
-    raise NotImplementedError
+def freeze_slices(path: str | Path, slices: list[int], class_names: list[str], source: dict) -> str:
+    payload = {"slice_classes": slices, "slice_names": [class_names[c] for c in slices], "source": source}
+    text = json.dumps(payload, indent=1, sort_keys=True)
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    Path(path).write_text(json.dumps({**payload, "sha256": digest}, indent=1, sort_keys=True))
+    return digest
+
+
+def load_slices(path: str | Path) -> list[int]:
+    info = json.loads(Path(path).read_text())
+    body = {k: v for k, v in info.items() if k != "sha256"}
+    digest = hashlib.sha256(json.dumps(body, indent=1, sort_keys=True).encode()).hexdigest()
+    if digest != info["sha256"]:
+        raise ValueError(f"{path} was edited after it was frozen")
+    return info["slice_classes"]
+
+
+def slice_metrics(y: np.ndarray, pred: np.ndarray, slices: list[int], n_classes: int) -> dict:
+    y, pred = np.asarray(y), np.asarray(pred)
+    mask = np.isin(y, slices)
+    pca = per_class_accuracy(y, pred, n_classes)
+    return {
+        "overall_acc": float((y == pred).mean()),
+        "slice_acc": float((y[mask] == pred[mask]).mean()) if mask.any() else float("nan"),
+        "slice_balanced_acc": float(np.nanmean(pca[slices])),
+        "rest_acc": float((y[~mask] == pred[~mask]).mean()) if (~mask).any() else float("nan"),
+    }
+
+
+def bootstrap_ci(values: np.ndarray, n_resamples: int = 10_000, alpha: float = 0.05, seed: int = 0) -> tuple[float, float, float]:
+    """Mean and percentile CI of a 1-D array."""
+    v = np.asarray(values, dtype=float)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(v), size=(n_resamples, len(v)))
+    means = v[idx].mean(axis=1)
+    return float(v.mean()), float(np.quantile(means, alpha / 2)), float(np.quantile(means, 1 - alpha / 2))
+
+
+def paired_difference_ci(
+    correct_a: np.ndarray, correct_b: np.ndarray, n_resamples: int = 10_000, alpha: float = 0.05, seed: int = 0
+) -> tuple[float, float, float]:
+    """CI on mean accuracy(A) - accuracy(B).
+
+    correct_a and correct_b are (n_seeds, n_images) 0/1 arrays over the same test
+    images, with seeds paired (same seed, same split, same starting model). Each
+    resample draws test images with replacement and uses the same draw for both
+    strategies and every seed, so image difficulty cancels out.
+    """
+    a, b = np.asarray(correct_a, float), np.asarray(correct_b, float)
+    assert a.shape == b.shape
+    diff = (a - b).mean(axis=0)  # average over seeds, per image
+    return bootstrap_ci(diff, n_resamples, alpha, seed)

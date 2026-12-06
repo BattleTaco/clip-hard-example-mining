@@ -1,0 +1,20 @@
+[project]
+name = "hem"
+version = "0.1.0"
+description = "Hard-example mining with CLIP embeddings"
+requires-python = ">=3.10"
+dependencies = [
+  "torch", "torchvision", "transformers", "numpy", "pandas", "scikit-learn",
+  "pyyaml", "pillow", "matplotlib", "mlflow",
+]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
