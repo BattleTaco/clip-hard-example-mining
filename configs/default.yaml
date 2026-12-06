@@ -74,6 +74,7 @@ strategies:
 report:
   n_resamples: 10000
   guardrail_margin: 0.01     # overall accuracy may not drop more than 1 point vs a baseline
+  near_copy_threshold: 0.90  # exploratory: rerun main comparisons on slice test images with no pool image this close
 
 tracking:
   mlflow: true

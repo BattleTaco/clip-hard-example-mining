@@ -83,12 +83,82 @@ def build_report(cfg: dict) -> dict:
     verdict = _verdict(cfg, final, curve, mask, n_boot)
     summary = {"n_seeds": len(seeds), "slice_classes": slices, "n_test": int(len(test_y)),
                "n_test_slice": int(mask.sum()), "verdict": verdict, "diagnostics": diag,
-               "clip_zero_shot": _clip_zero_shot(out, split.test_ids, test_y, mask)}
+               "clip_zero_shot": _clip_zero_shot(out, split.test_ids, test_y, mask),
+               "exploratory": {
+                   "label_allocation": _label_allocation(out, cfg, y_of, slices, final, mask),
+                   "near_copy_sensitivity": _near_copy_sensitivity(out, split, mask, final, cfg, n_boot),
+               }}
     (out / "summary.json").write_text(json.dumps(summary, indent=1))
     df.to_csv(out / "results_table.csv", index=False)
     _write_markdown(out / "report.md", df, summary)
     _plot(out / "slice_curve.png", df)
     return summary
+
+
+def _label_allocation(out: Path, cfg: dict, y_of: dict, slices: list[int], final: dict, mask: np.ndarray) -> dict:
+    """How many of each strategy's pool labels went to slice classes, and slice/rest change per label vs random.
+
+    Added after the main run's report was read: the main run's slice gain tracked how many labels
+    each strategy spent on the failing classes. Uses pool labels after the fact, analysis only.
+    """
+    seeds, rounds = [int(s) for s in cfg["seeds"]], int(cfg["mining"]["rounds"])
+    res = {}
+    for strategy in cfg["strategies"]:
+        counts = []
+        for s in seeds:
+            ids = []
+            for r in range(1, rounds + 1):
+                p = out / "preds" / strategy / f"seed{s}_round{r}_batch.json"
+                if not p.exists():
+                    break
+                ids += json.loads(p.read_text())
+            else:
+                counts.append(int(np.isin([y_of[i] for i in ids], slices).sum()))
+        if counts:
+            res[strategy] = {"slice_labels": float(np.mean(counts)), "total_labels": rounds * int(cfg["mining"]["budget_per_round"])}
+    if "random" in res and "random" in final:
+        base = final["random"]
+        for strategy, r in res.items():
+            if strategy == "random" or strategy not in final:
+                continue
+            extra = r["slice_labels"] - res["random"]["slice_labels"]
+            gain = float((final[strategy][:, mask] - base[:, mask]).mean())
+            r["slice_gain_vs_random"] = gain
+            r["rest_change_vs_random"] = float((final[strategy][:, ~mask] - base[:, ~mask]).mean())
+            r["slice_points_per_100_extra_slice_labels"] = 1e4 * gain / extra if extra > 0 else None
+    return res
+
+
+def _near_copy_sensitivity(out: Path, split: Split, mask: np.ndarray, final: dict, cfg: dict, n_boot: int) -> dict:
+    """Main comparisons restricted to slice test images with no pool image at cosine >= threshold.
+
+    Listing sites hold several photos of the same car and the split is per image, so a mining
+    strategy can win by labeling pool photos of the very cars in test. Images at >= the near-dup
+    threshold (0.95) are already dropped from test; this asks whether the result survives a
+    stricter cut. The subset depends only on the split, never on a strategy's picks.
+    """
+    thr = float(cfg.get("report", {}).get("near_copy_threshold", 0.90))
+    try:
+        from .embed import EmbeddingStore
+
+        store, _ = EmbeddingStore.load(out / "emb_images")
+    except (FileNotFoundError, KeyError, ValueError):
+        return {}
+    T, P = store(split.test_ids), store(split.pool_ids)
+    tmax = np.full(len(T), -1.0, dtype=np.float32)
+    for st in range(0, len(P), 4096):
+        tmax = np.maximum(tmax, (T @ P[st:st + 4096].T).max(axis=1))
+    keep = mask & (tmax < thr)
+    res = {"threshold": thr, "n_slice_test": int(mask.sum()), "n_slice_test_kept": int(keep.sum())}
+    if keep.sum() == 0:
+        return res
+    for a, b in [("clip_mining", "random"), ("clip_mining", "uncertainty"), ("clip_mining", "clip_text_only"),
+                 ("uncertainty", "random")]:
+        if a in final and b in final:
+            mean, lo, hi = paired_difference_ci_two_level(final[a][:, keep], final[b][:, keep], n_boot)
+            res[f"{a}_minus_{b}_slice"] = {"mean": mean, "lo": lo, "hi": hi,
+                                           "per_seed": per_seed_differences(final[a][:, keep], final[b][:, keep])}
+    return res
 
 
 def _clip_zero_shot(out: Path, test_ids: list[str], test_y: np.ndarray, mask: np.ndarray) -> dict:
@@ -262,6 +332,27 @@ def _write_markdown(path: Path, df: pd.DataFrame, summary: dict) -> None:
     for label, key in secondary:
         lines.append(f"- {label}: {_fmt(sec.get(key))}{_seeds_fmt(v, key)}")
     lines += [""] + [f"- {s}" for s in v.get("secondary_findings", [])]
+    ex = summary.get("exploratory") or {}
+    alloc, nc = ex.get("label_allocation") or {}, ex.get("near_copy_sensitivity") or {}
+    if alloc or nc:
+        lines += ["", "## Exploratory: where the gain comes from", "",
+                  "Added after the main run's report was read (amendments log). Exploratory for the main run; "
+                  "declared before the split-7 replication's results existed.", ""]
+    if alloc:
+        lines += ["| strategy | slice-class labels (of total) | slice change vs random | rest change vs random "
+                  "| slice points per 100 extra slice labels |", "|---|---|---|---|---|"]
+        for s, r in alloc.items():
+            ppl = r.get("slice_points_per_100_extra_slice_labels")
+            lines.append(f"| {s} | {r['slice_labels']:.0f} / {r['total_labels']} | "
+                         f"{r.get('slice_gain_vs_random', 0):+.3f} | {r.get('rest_change_vs_random', 0):+.3f} | "
+                         f"{'n/a' if ppl is None else f'{ppl:.2f}'} |")
+    if nc.get("n_slice_test_kept"):
+        lines += ["", f"Slice test images with no pool image at cosine >= {nc['threshold']:.2f}: "
+                      f"{nc['n_slice_test_kept']} of {nc['n_slice_test']}. Paired differences on that subset:", ""]
+        for k, d in nc.items():
+            if isinstance(d, dict):
+                lines.append(f"- {k.replace('_', ' ')}: {_fmt(d)}; per seed: "
+                             + ", ".join(f"{x:+.3f}" for x in d["per_seed"]))
     zs = summary.get("clip_zero_shot") or {}
     if zs:
         lines += ["", "## Context: CLIP zero-shot accuracy on test", "",

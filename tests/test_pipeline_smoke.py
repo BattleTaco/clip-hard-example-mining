@@ -48,6 +48,12 @@ def test_full_pipeline_on_synthetic_data(tmp_path):
                 assert not batch & seen
                 seen |= batch
 
+    # The exploratory section is produced and covers every strategy.
+    summary = json.loads((out / "summary.json").read_text())
+    alloc = summary["exploratory"]["label_allocation"]
+    assert set(alloc) == set(cfg["strategies"])
+    assert summary["exploratory"]["near_copy_sensitivity"]["n_slice_test"] > 0
+
     # Rerunning skips finished work instead of appending duplicates.
     run_all.main(["--config", str(cfg_path), "--smoke", "--stage", "run"])
     assert len((out / "rounds.jsonl").read_text().splitlines()) == len(recs)
