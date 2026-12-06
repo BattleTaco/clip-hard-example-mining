@@ -72,3 +72,44 @@ def test_near_duplicate_guard_stops_when_too_much_is_dropped():
     s = Split(seed_ids=["a"], pool_ids=[], val_ids=[], test_ids=["t1", "t2"])
     with pytest.raises(ValueError):
         drop_test_near_duplicates(s, lambda ids: np.repeat(v, len(ids), 0), threshold=0.9, max_drop_frac=0.3)
+
+
+def test_listing_group_parses_titles_and_leaves_untitled_alone():
+    from hem.data import listing_group
+
+    a = listing_group("toyota_tundra_2007/2007 Toyota Tundra_00E0E_ai7YZfWPqcD_600x450.jpg")
+    b = listing_group("toyota_tundra_2007/2007 toyota tundra_00n0n_f2kPzm5CpXr_600x450.jpg")
+    assert a == b == "toyota_tundra_2007|2007 toyota tundra"
+    assert listing_group("toyota_tundra_2008/2007 toyota tundra_00n0n_f2kPzm5CpXr_600x450.jpg") != a
+    for untitled in ["x_2007/00M0M_iy1nSlsH78P_600x450.jpg", "x_2007/nissan_versa_2008_2.jpg"]:
+        assert listing_group(untitled) == untitled
+
+
+def test_group_split_keeps_groups_whole_and_classes_balanced():
+    import numpy as np
+    import pandas as pd
+
+    from hem.data import make_group_split
+
+    rng = np.random.default_rng(0)
+    rows, groups = [], []
+    for c in range(4):
+        for g in range(60):
+            for k in range(int(rng.integers(1, 6))):
+                rows.append({"id": f"c{c}/g{g}_{k}", "y": c})
+                groups.append(f"c{c}|g{g}")
+    m = pd.DataFrame(rows)
+    s = make_group_split(m, 0.15, 0.10, 0.10, seed=3, groups=groups)
+    sets = s.all_sets()
+    ids = [i for v in sets.values() for i in v]
+    assert sorted(ids) == sorted(m["id"]) and len(ids) == len(set(ids))
+    side = {i: k for k, v in sets.items() for i in v}
+    for g in set(groups):
+        members = [r["id"] for r, gg in zip(rows, groups) if gg == g]
+        assert len({side[i] for i in members}) == 1
+    y_of = dict(zip(m["id"], m["y"]))
+    for c in range(4):
+        n_c = int((m["y"] == c).sum())
+        n_test = sum(y_of[i] == c for i in s.test_ids)
+        assert abs(n_test - 0.15 * n_c) <= 6
+    assert make_group_split(m, 0.15, 0.10, 0.10, seed=3, groups=groups) == s

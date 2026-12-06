@@ -12,7 +12,10 @@ import numpy as np
 import pandas as pd
 
 from .config import artifacts_dir
-from .data import Split, build_manifest, drop_test_near_duplicates, make_split, manifest_hash, scan_image_folders
+from .data import (
+    Split, build_manifest, drop_test_near_duplicates, listing_group, make_group_split, make_split, manifest_hash,
+    scan_image_folders,
+)
 from .embed import EmbeddingStore, class_prompt, load_or_compute
 from .evaluate import define_failure_slices, freeze_slices, load_slices, per_class_accuracy
 from .index import PoolIndex
@@ -26,7 +29,12 @@ def stage_prepare(cfg: dict) -> dict:
     d = cfg["dataset"]
     manifest = build_manifest(scan_image_folders(d["root"]), d["n_classes"], d["max_per_class"], cfg["split_seed"])
     manifest.to_csv(out / "manifest.csv", index=False)
-    split = make_split(manifest, d["test_frac"], d["val_frac"], d["seed_frac"], cfg["split_seed"])
+    if d.get("group_by_listing"):
+        # Whole listings to one side, so the same car is never in both train and test.
+        groups = [listing_group(i) for i in manifest["id"]]
+        split = make_group_split(manifest, d["test_frac"], d["val_frac"], d["seed_frac"], cfg["split_seed"], groups)
+    else:
+        split = make_split(manifest, d["test_frac"], d["val_frac"], d["seed_frac"], cfg["split_seed"])
     split.save(out / "split_before_dedup.json")
     info = {
         "manifest_sha256": manifest_hash(manifest), "n_images": len(manifest),
