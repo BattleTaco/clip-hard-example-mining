@@ -71,3 +71,11 @@ Defined from the seed-set model on a held-out validation split, then frozen befo
 - **Dedup.** Drop a candidate if its cosine to anything already picked or already labeled (seed plus earlier picks) is at or above 0.95.
 - **Near-duplicate guard.** If removing near-duplicates from test would drop more than 30% of it, the pipeline stops instead of continuing.
 - **Splits are fixed across seeds** (split_seed 42); seeds vary only training. Failure slices come from the seed-0 seed-set model and are frozen with a hash.
+
+**2026-12-06, after the pilot, before the full run.** Infrastructure only; no method setting changed.
+
+- The pilot (20 classes, 1 seed, 1 round) ran end to end. Its results are not reported and were not used for any decision here: it is one seed on a subset that overlaps the real run's images, so tuning on it would be tuning on test data.
+- **Bug fix:** frozen failure slices failed their hash check on an unedited file when class ids mixed one and two digits (int keys sort differently from the reloaded string keys). Both sides now hash the same JSON text.
+- **GPU cap lowered** from 40% to 20% (about 6.4 GB) and the free-memory check from 10 to 7 GB, because the pilot peaked at 2.2 GB.
+- **Training data loader workers now persist across epochs.** The pilot ran at roughly 30 images a second on Windows, mostly from restarting workers every epoch. This changes the augmentation random stream (workers are seeded once per training instead of once per epoch), which is fine because no real run exists yet, and it is the same for every strategy.
+- Per-round timing (pick, train, eval seconds) is now logged.

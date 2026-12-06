@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -123,23 +124,30 @@ def run_strategy(ctx: Context, strategy: str, seed: int) -> list[dict]:
     with ctx.tracker.run(f"{strategy}-seed{seed}", {"strategy": strategy, "seed": seed, "budget": budget}):
         for rnd in range(rounds + 1):
             diag = {}
+            timing = {}
             if rnd > 0:
+                t0 = time.time()
                 batch, diag = pick_batch(ctx, strategy, model, labeled, unlabeled, budget, seed, rnd)
+                timing["seconds_pick"] = round(time.time() - t0, 1)
                 assert len(set(batch)) == len(batch) and not (set(batch) & labeled), "strategy picked a labeled id"
                 oracle.reveal(batch)
                 (pred_dir / f"seed{seed}_round{rnd}_batch.json").write_text(json.dumps(sorted(batch)))
                 labeled |= set(batch)
                 unlabeled -= set(batch)
+                t0 = time.time()
                 model = _train(ctx, sorted(labeled), seed)
+                timing["seconds_train"] = round(time.time() - t0, 1)
                 truth = oracle.peek_for_analysis(batch)  # analysis only, after the pick
                 diag["mining_precision"] = float(np.isin(truth, ctx.slices).mean()) if batch else float("nan")
                 diag["batch_diversity"] = batch_diversity(ctx.store(batch)) if batch else float("nan")
                 diag["batch_size"] = len(batch)
+            t0 = time.time()
             metrics, pred = _evaluate(ctx, model)
+            timing["seconds_eval"] = round(time.time() - t0, 1)
             np.save(pred_dir / f"seed{seed}_round{rnd}.npy", pred.astype(np.int32))
             rec = {"strategy": strategy, "seed": seed, "round": rnd, "labels_spent": oracle.spent,
                    "n_labeled": len(labeled), **metrics,
-                   **{k: v for k, v in diag.items() if not isinstance(v, dict)}}
+                   **{k: v for k, v in diag.items() if not isinstance(v, dict)}, **timing}
             records.append(rec)
             ctx.tracker.log(rec, step=rnd)
             with open(ctx.out_dir / "rounds.jsonl", "a") as f:
