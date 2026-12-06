@@ -5,5 +5,7 @@ numpy
 pandas
 scikit-learn
 pyyaml
+pillow
+matplotlib
 mlflow
 pytest

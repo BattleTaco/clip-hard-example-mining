@@ -8,12 +8,15 @@ With a fixed labeling budget, does CLIP similarity mining around failure cases i
 
 ## Data
 
-- **Dataset:** a public vehicle make/model dataset. Check the license before downloading and record it here. Stanford Cars is the obvious first choice (196 classes); have a backup in case access or licensing is a problem.
+- **Dataset:** VMMRdb (Tafazzoli et al., CVPR 2017 workshops), MIT license per its GitHub repo. 291,752 used-car listing photos labeled make_model_year. Images come from online listings, so I won't redistribute them; the repo only holds code and the manifest of image ids.
+  - Label: `make_model` (year collapsed). Keep the 100 most frequent classes, capped per class. Exact list frozen in a hashed manifest.
+  - Why not Stanford Cars: the official download is gone and torchvision can no longer fetch it.
 - **Splits:**
-  - Labeled seed set: a small slice of train (start around 10%), stratified by class.
-  - Unlabeled pool: the rest of train. Labels are hidden and only revealed when a strategy picks an image.
-  - Test set: the official test split, never touched until evaluation.
-- **Leakage check:** no image (or near-duplicate) appears in both the pool and the test set. Check with CLIP embedding similarity before running anything.
+  - Test set: VMMRdb has no official split, so I hold out a stratified test set first, before anything else, and never touch it until evaluation.
+  - Labeled seed set: a small slice of the rest (start around 10%), stratified by class.
+  - Validation: a small stratified slice, used only to define failure slices and tune the recipe.
+  - Unlabeled pool: everything left. Labels are hidden and only revealed when a strategy picks an image.
+- **Leakage check:** listing photos get reposted, so near-duplicates are expected. Any test image with a near-twin (CLIP cosine above ~0.95) in seed, validation, or pool is dropped from test, and the count is logged.
 
 ## Model
 
@@ -35,6 +38,8 @@ Defined from the seed-set model on a held-out validation split, then frozen befo
 | Uncertainty | lowest max-softmax confidence |
 | CLIP mining | nearest neighbors of failing images, reranked, deduplicated |
 | CLIP mining, no dedup | same, without the dedup step (ablation) |
+| CLIP mining, pseudo rerank | relevance judged by neighbor rank, no text (ablation) |
+| CLIP mining, no rerank | plain nearest neighbors of the failure query (ablation) |
 
 ## Metrics
 
@@ -52,7 +57,17 @@ Defined from the seed-set model on a held-out validation split, then frozen befo
 - CLIP mining "works" only if its failure-slice gain beats **both** random and uncertainty, with the CI of the paired difference above zero, and the guardrail holds.
 - If it ties uncertainty sampling, that's the finding, and it gets reported as one.
 - If dedup doesn't matter (ablation CI overlaps zero), I say so.
+- Same for reranking: if text rerank doesn't beat pseudo rerank and no rerank, the reranker isn't earning its place, and I say so.
+- Guardrail margin: overall accuracy, paired against each baseline, must have a CI lower bound above -1 point.
 
 ## Amendments log
 
-(empty)
+**2026-12-05, before any real run.** Pinning down details the plan left open, now that the code exists:
+
+- **Reranking rule.** Pool labels can't be used, so relevance is judged by CLIP's text side. For a failing class c, the confusers are the 3 classes the current model most often predicts for c on val. A candidate's margin is cos(image, prompt for c) minus the max cos(image, prompt for a confuser). Each feedback round takes the top 50 candidates by margin with margin > 0 as relevant and the bottom 50 with margin < 0 as not relevant, then updates the query with Rocchio (alpha 1.0, beta 0.75, gamma 0.25). Two rounds. Final ranking is cosine to the updated query plus 0.5 x margin. CLIP never classifies anything that gets scored.
+- **Two rerank ablations added:** pseudo rerank (top neighbors relevant, far end not relevant, no text) and no rerank. They answer whether the text judge does any work.
+- **Queries.** One per failing class: the mean embedding of its misclassified val images under the current model. If none are wrong, all of that class's val images.
+- **Budget.** Split evenly across failing classes. If dedup leaves a class short, the leftover goes to other classes' next-best candidates, round robin, so every strategy spends exactly the same number of labels.
+- **Dedup.** Drop a candidate if its cosine to anything already picked or already labeled (seed plus earlier picks) is at or above 0.95.
+- **Near-duplicate guard.** If removing near-duplicates from test would drop more than 30% of it, the pipeline stops instead of continuing.
+- **Splits are fixed across seeds** (split_seed 42); seeds vary only training. Failure slices come from the seed-0 seed-set model and are frozen with a hash.
