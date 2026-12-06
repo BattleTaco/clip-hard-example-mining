@@ -1,0 +1,55 @@
+# CPU smoke run on generated data. Checks the wiring, not the science.
+device: cpu
+split_seed: 0
+
+paths:
+  artifacts: artifacts/smoke
+
+dataset:
+  name: synthetic
+  root: artifacts/smoke_data
+  n_classes: 6
+  max_per_class: 80
+  test_frac: 0.2
+  val_frac: 0.15
+  seed_frac: 0.1
+  near_dup_threshold: 0.9999
+
+classifier:
+  backbone: tiny
+  pretrained: false
+  image_size: 32
+  epochs: 2
+  batch_size: 32
+  eval_batch_size: 128
+  lr: 3.0e-3
+  num_workers: 0
+
+failure_slices:
+  n_worst_classes: 2
+  from_seed: 0
+
+mining:
+  budget_per_round: 20
+  rounds: 2
+  dedup_threshold: 0.999
+  n_confusers: 2
+  rerank:
+    k: 60
+    candidate_multiplier: 3
+    rounds: 2
+    n_feedback: 10
+    alpha: 1.0
+    beta: 0.75
+    gamma: 0.25
+    text_weight: 0.5
+
+seeds: [0, 1]
+strategies: [random, uncertainty, clip_mining, clip_mining_no_dedup, clip_mining_pseudo, clip_mining_no_rerank]
+
+report:
+  n_resamples: 500
+  guardrail_margin: 0.01
+
+tracking:
+  mlflow: false

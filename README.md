@@ -4,44 +4,81 @@ Can you fix a model's failure cases faster by searching for more examples that l
 
 This is a public, from-scratch version of a pipeline I built in production for license plate and vehicle recognition. That one ran on private data, so nothing here comes from it: no code, no data, no numbers. Everything in this repo uses a public dataset, and every result has to reproduce from one command.
 
-**Status:** scaffolding. The experiment plan is written; no results yet.
+**Status:** pipeline built and tested end to end on synthetic data (29 tests). Next: the real run on VMMRdb. No results yet.
 
 ## The idea
 
 1. Train a vehicle classifier on a small labeled set.
-2. Find where it fails: specific classes, angles, lighting, occlusion.
-3. Take a failing image, embed it with CLIP, and search a large unlabeled pool for images that look like it.
-4. Refine the search over a few rounds (reweighting toward what I actually want), and drop near-duplicates so the batch stays varied.
-5. "Label" that batch (labels are hidden in the pool and only revealed once an image is picked), retrain, and measure the failure slice again.
+2. Find where it fails: the classes it gets wrong most on validation, frozen before any mining.
+3. Embed the failing images with CLIP and search a large unlabeled pool for images that look like them.
+4. Rerank: move the search toward images CLIP's text side says look like the failing class and away from the classes the model confuses it with (Rocchio relevance feedback, never peeking at pool labels).
+5. Drop near-duplicates so the batch stays varied, "label" it (pool labels are hidden until picked), retrain, and measure the failure slices again.
 
 ## The comparison that matters
 
-Mining only counts if it beats the boring options with the **same labeling budget**:
+Every strategy spends the **same number of labels** per round, retrains from the same starting weights, and is scored on the same test images:
 
-- **Random sampling** from the pool
-- **Uncertainty sampling** (lowest model confidence)
-- **CLIP mining** (this repo)
-- **CLIP mining without dedup** (ablation: does diversity matter?)
+| Strategy | Picks |
+|---|---|
+| `random` | uniform sample from the pool |
+| `uncertainty` | lowest model confidence |
+| `clip_mining` | failure query, text-judged rerank, dedup |
+| `clip_mining_no_dedup` | same, no dedup (ablation) |
+| `clip_mining_pseudo` | rerank without text (ablation) |
+| `clip_mining_no_rerank` | plain nearest neighbors (ablation) |
 
-The full plan, metrics, and decision rules are in [`docs/experiment_plan.md`](docs/experiment_plan.md), written before any training run.
+5 seeds, 95% bootstrap CIs, and paired differences between strategies. The decision rules are written in [`docs/experiment_plan.md`](docs/experiment_plan.md) and applied by the report as written.
+
+## Running it
+
+```bash
+pip install -e .
+pytest                                                    # 29 tests, about 10 s on CPU
+python scripts/run_all.py --config configs/smoke.yaml --smoke   # full pipeline on fake data, CPU
+
+# On the GPU box: a 15-minute pilot on real data, then the real run
+python scripts/run_all.py --config configs/pilot.yaml
+python scripts/run_all.py --config configs/default.yaml
+```
+
+Step-by-step instructions, including what to check after each stage, are in [`docs/running.md`](docs/running.md).
+
+Stages run in order and skip work that's already done, so a crashed run resumes where it stopped. Run one with `--stage prepare|embed|slices|run|report`. Everything lands in `artifacts/vmmrdb/`:
+
+| File | What it is |
+|---|---|
+| `prepare.json` | class counts, split sizes, manifest hash |
+| `embed.json` | near-duplicates dropped from test, CLIP neighbor purity |
+| `failure_slices.json` | the frozen slice classes, hashed so edits are caught |
+| `rounds.jsonl` | every round of every run: accuracy, labels spent, mining precision, batch diversity |
+| `preds/<strategy>/` | test predictions and the picked batch for every seed and round |
+| `report.md`, `summary.json` | final table, paired differences, the verdict |
+| `slice_curve.png` | failure-slice accuracy vs labels spent, with CI bands |
+
+Runs also log to MLflow (`mlflow ui` to browse).
 
 ## Layout
 
 ```
-configs/            experiment configs (dataset, budget, seeds)
-docs/               experiment plan and results log
+configs/          default.yaml (real run), pilot.yaml (quick real-data check), smoke.yaml (CPU, fake data)
+docs/             experiment plan with amendments log, build guide, running.md
 src/hem/
-  data.py           dataset loading, labeled seed set, unlabeled pool
-  embed.py          CLIP image embeddings, cached to disk
-  index.py          nearest-neighbor search over the pool
-  mine.py           query, rerank, dedup: the mining loop
-  samplers.py       random and uncertainty baselines
-  train.py          classifier training and retraining
-  evaluate.py       per-slice metrics and bootstrap CIs
-scripts/run_all.py  one command: every strategy, every seed
-tests/              tests for the parts that can silently go wrong
+  data.py         scan, class subset, splits, near-duplicate removal, label oracle
+  embed.py        CLIP image and text embeddings, cached
+  index.py        exact cosine search over the pool
+  rerank.py       Rocchio relevance feedback (text-judged or pseudo)
+  mine.py         failure queries, per-class budget, dedup, top-up
+  samplers.py     random and uncertainty baselines
+  train.py        classifier training and prediction
+  evaluate.py     slice metrics, frozen slices, bootstrap and paired CIs
+  loop.py         pick, pay, retrain, evaluate, for one strategy and seed
+  pipeline.py     the stages
+  report.py       results table, decision rules, figure
+  synthetic.py    fake dataset and embedder for tests
+scripts/run_all.py
+tests/
 ```
 
-## Reproducing
+## Data
 
-Not runnable yet. When it is: `python scripts/run_all.py --config configs/default.yaml`.
+VMMRdb (Tafazzoli et al., CVPR 2017 workshops), MIT license per its repo. The images come from used-car listings, so they are not redistributed here; the repo holds code only.
