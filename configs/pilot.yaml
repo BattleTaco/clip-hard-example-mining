@@ -1,0 +1,65 @@
+# Short real-data run before the full one. Same code path, small enough to
+# finish in minutes, so a bad path, a slow data loader, or a broken stage
+# shows up before the multi-hour run. Results from this are not reported.
+device: cuda
+split_seed: 42
+
+paths:
+  artifacts: artifacts/pilot
+
+dataset:
+  name: vmmrdb
+  root: data/VMMRdb
+  label: make_model
+  n_classes: 20
+  max_per_class: 300
+  test_frac: 0.15
+  val_frac: 0.10
+  seed_frac: 0.10
+  near_dup_threshold: 0.95
+
+clip:
+  model: openai/clip-vit-base-patch32
+  batch_size: 256
+  num_workers: 8
+
+classifier:
+  backbone: resnet18
+  pretrained: true
+  image_size: 224
+  epochs: 5
+  batch_size: 128
+  eval_batch_size: 512
+  lr: 1.0e-3
+  weight_decay: 0.05
+  label_smoothing: 0.1
+  num_workers: 8
+
+failure_slices:
+  n_worst_classes: 5
+  from_seed: 0
+
+mining:
+  budget_per_round: 100
+  rounds: 1
+  dedup_threshold: 0.95
+  n_confusers: 3
+  rerank:
+    k: 500
+    candidate_multiplier: 4
+    rounds: 2
+    n_feedback: 30
+    alpha: 1.0
+    beta: 0.75
+    gamma: 0.25
+    text_weight: 0.5
+
+seeds: [0]
+strategies: [random, uncertainty, clip_mining, clip_mining_no_dedup, clip_mining_pseudo, clip_mining_no_rerank]
+
+report:
+  n_resamples: 2000
+  guardrail_margin: 0.01
+
+tracking:
+  mlflow: false
