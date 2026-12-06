@@ -94,6 +94,16 @@ python scripts/run_all.py --config configs/default.yaml --stage report
 ```
 **Read `report.md` and `slice_curve.png`.** The verdict line applies the plan's rules as written. Whatever it says is the result.
 
+## 3b. Replication on a second split
+
+After the main report, the same pipeline on `split_seed: 7` (pre-declared in the amendments log), in its own artifacts folder:
+
+```bash
+python scripts/run_all.py --config configs/replicate_split7.yaml
+```
+
+Report it next to the main run, not pooled with it.
+
 ## 4. After
 
 - Results table and an honest "what this does and doesn't show" section into the README.
