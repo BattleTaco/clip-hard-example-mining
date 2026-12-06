@@ -45,7 +45,7 @@ mining:
     text_weight: 0.5
 
 seeds: [0, 1]
-strategies: [random, uncertainty, clip_mining, clip_mining_no_dedup, clip_mining_pseudo, clip_mining_no_rerank]
+strategies: [random, uncertainty, clip_mining, clip_mining_no_dedup, clip_mining_pseudo, clip_mining_no_rerank, clip_text_only]
 
 report:
   n_resamples: 500

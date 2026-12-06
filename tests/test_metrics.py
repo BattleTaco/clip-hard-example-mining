@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 from hem.evaluate import (
-    bootstrap_ci, define_failure_slices, freeze_slices, load_slices, paired_difference_ci, per_class_accuracy,
-    slice_metrics,
+    bootstrap_ci, define_failure_slices, freeze_slices, load_slices, paired_difference_ci,
+    paired_difference_ci_two_level, per_class_accuracy, per_seed_differences, slice_metrics,
 )
 from hem.samplers import random_batch, uncertainty_batch
 
@@ -68,3 +68,40 @@ def test_freeze_slices_with_mixed_digit_int_keys(tmp_path):
     source = {"seed": 0, "val_acc_per_class": {c: 0.1 * i for i, c in enumerate(slices)}}
     freeze_slices(p, slices, [f"c{i}" for i in range(20)], source)
     assert load_slices(p) == slices
+
+
+def test_two_level_ci_zero_for_identical_and_signed_for_consistent_gain():
+    a = np.random.default_rng(1).integers(0, 2, size=(5, 300)).astype(float)
+    assert paired_difference_ci_two_level(a, a, 500) == (0.0, 0.0, 0.0)
+    mean, lo, _ = paired_difference_ci_two_level(np.ones_like(a), a, 500)
+    assert mean > 0 and lo > 0
+
+
+def test_two_level_ci_widens_when_seeds_disagree():
+    # Same per-image average across seeds, but seeds swing +/-: the image-only CI
+    # can't see that swing, the two-level one must.
+    rng = np.random.default_rng(2)
+    n = 2000
+    b = rng.integers(0, 2, size=(4, n)).astype(float)
+    a = b.copy()
+    for s, flip in enumerate([0.30, -0.25, 0.30, -0.25]):
+        rows = rng.choice(n, size=int(abs(flip) * n), replace=False)
+        a[s, rows] = 1.0 if flip > 0 else 0.0
+    _, ilo, ihi = paired_difference_ci(a, b, 2000)
+    _, tlo, thi = paired_difference_ci_two_level(a, b, 2000)
+    assert (thi - tlo) > 3 * (ihi - ilo)
+    assert tlo < 0 < thi
+
+
+def test_two_level_ci_mean_matches_plain_difference():
+    rng = np.random.default_rng(3)
+    a, b = rng.random((3, 400)) > 0.4, rng.random((3, 400)) > 0.5
+    mean, lo, hi = paired_difference_ci_two_level(a, b, 1000)
+    assert mean == pytest.approx(float((a.astype(float) - b).mean()))
+    assert lo <= mean <= hi
+
+
+def test_per_seed_differences():
+    a = np.array([[1, 1, 0, 0], [1, 1, 1, 1]], float)
+    b = np.array([[1, 0, 0, 0], [1, 1, 1, 1]], float)
+    assert per_seed_differences(a, b) == [0.25, 0.0]

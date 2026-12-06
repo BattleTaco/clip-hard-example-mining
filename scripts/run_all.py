@@ -37,6 +37,7 @@ def main(argv=None):
     cfg = load_config(args.config)
     applied = apply_limits(cfg)  # GPU cap, worker and thread caps, free-memory check
     print("== resources", json.dumps(applied), flush=True)
+    record_provenance(artifacts_dir(cfg), args)
     embedder = None
     if args.smoke:
         from hem.synthetic import FakeEmbedder, make_synthetic_dataset
@@ -64,7 +65,8 @@ def run_stage(stage, cfg, args, embedder):
             from hem.embed import ClipEmbedder
 
             c = cfg["clip"]
-            embedder = ClipEmbedder(c["model"], cfg.get("device", "cuda"), c["batch_size"], c.get("num_workers", 4))
+            embedder = ClipEmbedder(c["model"], cfg.get("device", "cuda"), c["batch_size"], c.get("num_workers", 4),
+                                    revision=c.get("revision"))
         result = stage_embed(cfg, embedder)
         result["neighbor_purity"] = {"overall": result["neighbor_purity"]["overall"]}
         return result
@@ -73,6 +75,33 @@ def run_stage(stage, cfg, args, embedder):
     if stage == "run":
         return {"rounds_written": stage_run(cfg, args.strategies, args.seeds)}
     return build_report(cfg)["verdict"]
+
+
+def record_provenance(out_dir, args) -> None:
+    """Append what produced this invocation's outputs: commit, dirty flag, versions, command."""
+    import platform
+    import subprocess
+    import time
+
+    import torch
+
+    root = Path(__file__).resolve().parents[1]
+
+    def git(*a):
+        try:
+            return subprocess.run(["git", *a], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            return None
+
+    rec = {
+        "time": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "argv": sys.argv[1:] or None, "stage": args.stage,
+        "git_commit": git("rev-parse", "HEAD"), "git_dirty": bool(git("status", "--porcelain", "--untracked-files=no")),
+        "python": platform.python_version(), "torch": torch.__version__, "cuda": torch.version.cuda,
+        "cudnn": torch.backends.cudnn.version(), "platform": platform.platform(),
+    }
+    Path(out_dir).mkdir(parents=True, exist_ok=True)
+    with open(Path(out_dir) / "provenance.jsonl", "a") as f:
+        f.write(json.dumps(rec) + "\n")
 
 
 def release_gpu():

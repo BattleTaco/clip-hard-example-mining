@@ -26,6 +26,9 @@ MINING_STRATEGIES = {
     "clip_mining_no_dedup": ("text", False),
     "clip_mining_pseudo": ("pseudo", True),
     "clip_mining_no_rerank": ("none", True),
+    # Baseline added 2026-12-06 before the full run's report was read: CLIP zero-shot
+    # targeting of the failing classes, same confusers, quotas, dedup and top-up, no image query.
+    "clip_text_only": ("text_only", True),
 }
 BASELINES = {"random", "uncertainty"}
 

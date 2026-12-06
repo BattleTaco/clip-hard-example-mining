@@ -109,5 +109,8 @@ def track_stage(out_dir: str | Path, stage: str, applied: dict):
         rec = {"stage": stage, "minutes": round((time.time() - t0) / 60, 2), **applied}
         if cuda:
             rec["peak_gpu_gb"] = round(torch.cuda.max_memory_allocated() / GB, 2)
+            # Allocated counts live tensors only. Reserved adds the allocator's cache, which is
+            # what other processes actually lose; the CUDA context (~0.5-1 GB) is on top of both.
+            rec["peak_gpu_reserved_gb"] = round(torch.cuda.max_memory_reserved() / GB, 2)
         with open(Path(out_dir) / "resources.jsonl", "a") as f:
             f.write(json.dumps(rec) + "\n")

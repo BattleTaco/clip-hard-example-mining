@@ -87,7 +87,7 @@ tmux new -s hem
 python scripts/run_all.py --config configs/default.yaml --stage run   # a few hours
 # detach with Ctrl-b d, reattach with: tmux attach -t hem
 ```
-If it stops, rerun the same command; finished (strategy, seed) pairs are skipped. Watch progress with `mlflow ui` or `tail -f artifacts/vmmrdb/rounds.jsonl`.
+If it stops, rerun the same command; finished (strategy, seed) pairs are skipped. This is also how a strategy added to the config later (such as `clip_text_only`) gets run: only the new pairs train. Watch progress with `mlflow ui` or `tail -f artifacts/vmmrdb/rounds.jsonl`.
 
 ```bash
 python scripts/run_all.py --config configs/default.yaml --stage report
