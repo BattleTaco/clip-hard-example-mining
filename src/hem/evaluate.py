@@ -87,3 +87,38 @@ def paired_difference_ci(
     assert a.shape == b.shape
     diff = (a - b).mean(axis=0)  # average over seeds, per image
     return bootstrap_ci(diff, n_resamples, alpha, seed)
+
+
+def paired_difference_ci_two_level(
+    correct_a: np.ndarray, correct_b: np.ndarray, n_resamples: int = 10_000, alpha: float = 0.05, seed: int = 0,
+    chunk: int = 500,
+) -> tuple[float, float, float]:
+    """CI on mean accuracy(A) - accuracy(B) that also covers training randomness.
+
+    Primary CI since the 2026-12-06 amendment. Each resample draws seeds with
+    replacement and, independently, test images with replacement; both strategies
+    use the same draw, so the pairing (same seed, same image) is kept. The image-only
+    version above ignores seed-to-seed spread and comes out too narrow with few seeds.
+    """
+    a, b = np.asarray(correct_a, float), np.asarray(correct_b, float)
+    assert a.shape == b.shape and a.ndim == 2
+    d = a - b  # (n_seeds, n_images)
+    n_s, n_i = d.shape
+    rng = np.random.default_rng(seed)
+    p = np.full(n_i, 1.0 / n_i)
+    means = []
+    for start in range(0, n_resamples, chunk):
+        m = min(chunk, n_resamples - start)
+        w = rng.multinomial(n_i, p, size=m).astype(float)  # image draw counts, (m, n_images)
+        per_seed = w @ d.T / n_i                              # (m, n_seeds): each seed's mean diff under that draw
+        pick = rng.integers(0, n_s, size=(m, n_s))            # seed draw
+        means.append(np.take_along_axis(per_seed, pick, axis=1).mean(axis=1))
+    means = np.concatenate(means)
+    return float(d.mean()), float(np.quantile(means, alpha / 2)), float(np.quantile(means, 1 - alpha / 2))
+
+
+def per_seed_differences(correct_a: np.ndarray, correct_b: np.ndarray) -> list[float]:
+    """accuracy(A) - accuracy(B) for each seed separately, in seed order."""
+    a, b = np.asarray(correct_a, float), np.asarray(correct_b, float)
+    assert a.shape == b.shape
+    return [float(x) for x in (a - b).mean(axis=1)]
