@@ -58,3 +58,13 @@ def test_random_batch_deterministic_and_sized():
     a = random_batch(ids, 10, seed=4)
     assert a == random_batch(list(reversed(ids)), 10, seed=4)
     assert len(set(a)) == 10
+
+
+def test_freeze_slices_with_mixed_digit_int_keys(tmp_path):
+    # Regression: int keys 2 and 15 sort differently as numbers and as text.
+    # The pilot hit this with real slice ids; an unedited file must still load.
+    p = tmp_path / "slices.json"
+    slices = [2, 7, 9, 15, 19]
+    source = {"seed": 0, "val_acc_per_class": {c: 0.1 * i for i, c in enumerate(slices)}}
+    freeze_slices(p, slices, [f"c{i}" for i in range(20)], source)
+    assert load_slices(p) == slices
