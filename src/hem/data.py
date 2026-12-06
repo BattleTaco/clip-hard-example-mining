@@ -97,6 +97,53 @@ def make_split(manifest: pd.DataFrame, test_frac: float, val_frac: float, seed_f
     return Split(sorted(seed_set.tolist()), sorted(pool.tolist()), sorted(val.tolist()), sorted(test.tolist()))
 
 
+_LISTING_SUFFIX = re.compile(r"_[0-9A-Za-z]{5}_[0-9A-Za-z]{11}_\d+x\d+\.\w+$")
+
+
+def listing_group(image_id: str) -> str:
+    """Best-effort listing key: model-year folder plus the listing title in the filename.
+
+    Listing-style names look like '2007 toyota tundra_00E0E_ai7YZfWPqcD_600x450.jpg'; photos of
+    one car share folder and title. Names without a title ('00E0E_ai7Y..._600x450.jpg',
+    'ford_f150_2004_12.jpg') carry no listing information and stay their own group. Titles are
+    generic, so different sellers can share a group: that only makes the split stricter.
+    """
+    p = Path(image_id)
+    name = p.name
+    title = _LISTING_SUFFIX.sub("", name)
+    if title == name or not title.strip():
+        return image_id
+    return f"{p.parent.as_posix()}|{title.strip().lower()}"
+
+
+def make_group_split(manifest: pd.DataFrame, test_frac: float, val_frac: float, seed_frac: float, seed: int,
+                     groups: list[str] | np.ndarray) -> Split:
+    """Like make_split, but whole groups (listings) go to one side, so no car is in both train and test.
+
+    Per class, groups are shuffled and handed to test, then val, then seed until each reaches its
+    share of the class; the rest is pool. Group sizes are small, so shares land within a few images.
+    """
+    df = pd.DataFrame({"id": manifest["id"].to_numpy(), "y": manifest["y"].to_numpy(), "g": np.asarray(groups)})
+    if df.groupby("g")["y"].nunique().max() > 1:
+        raise ValueError("a group spans more than one class")
+    rng = np.random.default_rng(seed)
+    out = {"test": [], "val": [], "seed": [], "pool": []}
+    for _, cdf in df.groupby("y", sort=True):
+        n_c = len(cdf)
+        targets = [("test", round(test_frac * n_c)), ("val", round(val_frac * n_c)), ("seed", round(seed_frac * n_c))]
+        members = cdf.groupby("g", sort=True)["id"].apply(list)
+        order = rng.permutation(len(members))
+        t, filled = 0, 0
+        for gi in order:
+            ids = members.iloc[gi]
+            while t < len(targets) and filled >= targets[t][1]:
+                t, filled = t + 1, 0
+            name = targets[t][0] if t < len(targets) else "pool"
+            out[name] += ids
+            filled += len(ids)
+    return Split(sorted(out["seed"]), sorted(out["pool"]), sorted(out["val"]), sorted(out["test"]))
+
+
 def drop_test_near_duplicates(split: Split, emb_of, threshold: float, chunk: int = 4096,
                               max_drop_frac: float = 0.3) -> Split:
     """Drop any test image with a near-twin anywhere outside test.
