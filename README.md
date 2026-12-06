@@ -4,7 +4,7 @@ Can you fix a model's failure cases faster by searching for more examples that l
 
 This is a public, from-scratch version of a pipeline I built in production for license plate and vehicle recognition. That one ran on private data, so nothing here comes from it: no code, no data, no numbers. Everything in this repo uses a public dataset, and every result has to reproduce from one command.
 
-**Status:** pipeline built and tested end to end on synthetic data (29 tests). Next: the real run on VMMRdb. No results yet.
+**Status:** pipeline built and tested end to end on synthetic data (34 tests), with resource caps so it can share the GPU with other work. Next: the real run on VMMRdb. No results yet.
 
 ## The idea
 
@@ -33,8 +33,9 @@ Every strategy spends the **same number of labels** per round, retrains from the
 
 ```bash
 pip install -e .
-pytest                                                    # 29 tests, about 10 s on CPU
+pytest                                                    # 34 tests
 python scripts/run_all.py --config configs/smoke.yaml --smoke   # full pipeline on fake data, CPU
+python scripts/check_capacity.py --config configs/default.yaml   # is there room on the GPU right now?
 
 # On the GPU box: a 15-minute pilot on real data, then the real run
 python scripts/run_all.py --config configs/pilot.yaml
@@ -52,6 +53,7 @@ Stages run in order and skip work that's already done, so a crashed run resumes 
 | `failure_slices.json` | the frozen slice classes, hashed so edits are caught |
 | `rounds.jsonl` | every round of every run: accuracy, labels spent, mining precision, batch diversity |
 | `preds/<strategy>/` | test predictions and the picked batch for every seed and round |
+| `resources.jsonl` | time and peak GPU memory per stage |
 | `report.md`, `summary.json` | final table, paired differences, the verdict |
 | `slice_curve.png` | failure-slice accuracy vs labels spent, with CI bands |
 
@@ -73,6 +75,7 @@ src/hem/
   evaluate.py     slice metrics, frozen slices, bootstrap and paired CIs
   loop.py         pick, pay, retrain, evaluate, for one strategy and seed
   pipeline.py     the stages
+  resources.py    GPU memory cap, worker limits, free-memory check
   report.py       results table, decision rules, figure
   synthetic.py    fake dataset and embedder for tests
 scripts/run_all.py
