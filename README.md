@@ -36,9 +36,12 @@ pip install -e .
 pytest                                                    # 29 tests, about 10 s on CPU
 python scripts/run_all.py --config configs/smoke.yaml --smoke   # full pipeline on fake data, CPU
 
-# The real run (GPU). Put VMMRdb at data/VMMRdb first: folders like honda_civic_2005/*.jpg
+# On the GPU box: a 15-minute pilot on real data, then the real run
+python scripts/run_all.py --config configs/pilot.yaml
 python scripts/run_all.py --config configs/default.yaml
 ```
+
+Step-by-step instructions, including what to check after each stage, are in [`docs/running.md`](docs/running.md).
 
 Stages run in order and skip work that's already done, so a crashed run resumes where it stopped. Run one with `--stage prepare|embed|slices|run|report`. Everything lands in `artifacts/vmmrdb/`:
 
@@ -57,8 +60,8 @@ Runs also log to MLflow (`mlflow ui` to browse).
 ## Layout
 
 ```
-configs/          default.yaml (real run), smoke.yaml (CPU, fake data)
-docs/             experiment plan with amendments log, build guide
+configs/          default.yaml (real run), pilot.yaml (quick real-data check), smoke.yaml (CPU, fake data)
+docs/             experiment plan with amendments log, build guide, running.md
 src/hem/
   data.py         scan, class subset, splits, near-duplicate removal, label oracle
   embed.py        CLIP image and text embeddings, cached
