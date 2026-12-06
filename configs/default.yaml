@@ -1,8 +1,13 @@
 dataset:
-  name: stanford_cars        # confirm license before downloading
+  name: vmmrdb               # MIT license; images not redistributed
   root: data/
+  label: make_model          # year collapsed
+  n_classes: 100             # most frequent make_model classes
+  max_per_class: 600
+  test_frac: 0.15
   seed_frac: 0.10
   val_frac: 0.10
+  near_dup_threshold: 0.95
 
 clip:
   model: openai/clip-vit-base-patch32

@@ -14,7 +14,7 @@ class Split:
     seed_ids: list[str]      # labeled from the start
     pool_ids: list[str]      # unlabeled until picked
     val_ids: list[str]       # for defining failure slices, then frozen
-    test_ids: list[str]      # official test split, evaluation only
+    test_ids: list[str]      # held out first (VMMRdb has no official split), evaluation only
 
 
 def load_dataset(root: str):
