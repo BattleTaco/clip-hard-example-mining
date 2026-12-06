@@ -1,0 +1,26 @@
+dataset:
+  name: stanford_cars        # confirm license before downloading
+  root: data/
+  seed_frac: 0.10
+  val_frac: 0.10
+
+clip:
+  model: openai/clip-vit-base-patch32
+  batch_size: 256
+
+classifier:
+  backbone: resnet18
+  epochs: 20
+  lr: 3.0e-4
+
+mining:
+  budget_per_round: 500
+  rounds: 3
+  rerank_rounds: 2
+  dedup_threshold: 0.95
+
+failure_slices:
+  n_worst_classes: 20
+
+seeds: [0, 1, 2, 3, 4]
+strategies: [random, uncertainty, clip_mining, clip_mining_no_dedup]
