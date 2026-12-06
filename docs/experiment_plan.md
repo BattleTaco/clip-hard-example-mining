@@ -8,12 +8,15 @@ With a fixed labeling budget, does CLIP similarity mining around failure cases i
 
 ## Data
 
-- **Dataset:** a public vehicle make/model dataset. Check the license before downloading and record it here. Stanford Cars is the obvious first choice (196 classes); have a backup in case access or licensing is a problem.
+- **Dataset:** VMMRdb (Tafazzoli et al., CVPR 2017 workshops), MIT license per its GitHub repo. 291,752 used-car listing photos labeled make_model_year. Images come from online listings, so I won't redistribute them; the repo only holds code and the manifest of image ids.
+  - Label: `make_model` (year collapsed). Keep the 100 most frequent classes, capped per class. Exact list frozen in a hashed manifest.
+  - Why not Stanford Cars: the official download is gone and torchvision can no longer fetch it.
 - **Splits:**
-  - Labeled seed set: a small slice of train (start around 10%), stratified by class.
-  - Unlabeled pool: the rest of train. Labels are hidden and only revealed when a strategy picks an image.
-  - Test set: the official test split, never touched until evaluation.
-- **Leakage check:** no image (or near-duplicate) appears in both the pool and the test set. Check with CLIP embedding similarity before running anything.
+  - Test set: VMMRdb has no official split, so I hold out a stratified test set first, before anything else, and never touch it until evaluation.
+  - Labeled seed set: a small slice of the rest (start around 10%), stratified by class.
+  - Validation: a small stratified slice, used only to define failure slices and tune the recipe.
+  - Unlabeled pool: everything left. Labels are hidden and only revealed when a strategy picks an image.
+- **Leakage check:** listing photos get reposted, so near-duplicates are expected. Any test image with a near-twin (CLIP cosine above ~0.95) in seed, validation, or pool is dropped from test, and the count is logged.
 
 ## Model
 

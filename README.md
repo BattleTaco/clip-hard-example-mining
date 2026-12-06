@@ -4,7 +4,7 @@ Can you fix a model's failure cases faster by searching for more examples that l
 
 This is a public, from-scratch version of a pipeline I built in production for license plate and vehicle recognition. That one ran on private data, so nothing here comes from it: no code, no data, no numbers. Everything in this repo uses a public dataset, and every result has to reproduce from one command.
 
-**Status:** scaffolding. The experiment plan is written; no results yet.
+**Status:** scaffolding. Dataset chosen (VMMRdb), experiment plan written, build order in [`docs/build_guide.md`](docs/build_guide.md). No results yet.
 
 ## The idea
 
