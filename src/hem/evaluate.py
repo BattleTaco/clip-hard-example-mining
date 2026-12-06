@@ -31,17 +31,23 @@ def define_failure_slices(per_class_acc: np.ndarray, n_worst: int) -> list[int]:
 
 def freeze_slices(path: str | Path, slices: list[int], class_names: list[str], source: dict) -> str:
     payload = {"slice_classes": slices, "slice_names": [class_names[c] for c in slices], "source": source}
-    text = json.dumps(payload, indent=1, sort_keys=True)
-    digest = hashlib.sha256(text.encode()).hexdigest()
+    # Round-trip through JSON first so the hash covers exactly what load_slices reads back.
+    # Without this, int dict keys sort as numbers here but as text after reloading
+    # (2, 15 vs "15", "2"), and the check fails on an unedited file.
+    payload = json.loads(json.dumps(payload))
+    digest = _slices_digest(payload)
     Path(path).write_text(json.dumps({**payload, "sha256": digest}, indent=1, sort_keys=True))
     return digest
+
+
+def _slices_digest(body: dict) -> str:
+    return hashlib.sha256(json.dumps(body, indent=1, sort_keys=True).encode()).hexdigest()
 
 
 def load_slices(path: str | Path) -> list[int]:
     info = json.loads(Path(path).read_text())
     body = {k: v for k, v in info.items() if k != "sha256"}
-    digest = hashlib.sha256(json.dumps(body, indent=1, sort_keys=True).encode()).hexdigest()
-    if digest != info["sha256"]:
+    if _slices_digest(body) != info["sha256"]:
         raise ValueError(f"{path} was edited after it was frozen")
     return info["slice_classes"]
 
