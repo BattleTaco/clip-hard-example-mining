@@ -10,6 +10,10 @@ at pool labels. So relevance has to be judged some other way. Two modes:
 - "pseudo": no text at all. The top neighbors count as relevant and the far end of
   the candidate list as not relevant. This is the ablation that asks whether the
   text judge is doing any work.
+- "text_only": no image query at all. Every unlabeled pool image is ranked by the
+  text margin alone (CLIP zero-shot targeting of the failing class). This baseline
+  asks whether searching near the failures adds anything beyond CLIP already
+  knowing what the failing class looks like. Added 2026-12-06 (amendments log).
 
 Each round moves the query with the Rocchio update:
     q' = alpha*q + beta*mean(relevant) - gamma*mean(not relevant)
@@ -70,10 +74,12 @@ def rerank_class(
     target: int | None = None,
     confusers: list[int] | None = None,
 ) -> RerankResult:
-    if mode not in {"text", "pseudo", "none"}:
+    if mode not in {"text", "pseudo", "none", "text_only"}:
         raise ValueError(f"unknown rerank mode {mode}")
-    if mode == "text" and (text_emb is None or target is None):
-        raise ValueError("text mode needs text_emb and target")
+    if mode in {"text", "text_only"} and (text_emb is None or target is None):
+        raise ValueError(f"{mode} mode needs text_emb and target")
+    if mode == "text_only":
+        return _text_only(index, exclude, k, text_emb, target, confusers or [])
     q0 = l2n(query)
     q = q0.copy()
     drift, frac = [], []
@@ -102,3 +108,19 @@ def rerank_class(
         scores = scores + text_weight * text_margin(index.vectors(ids), text_emb, target, confusers or [])
     order = np.argsort(-scores, kind="stable")
     return RerankResult([ids[r] for r in order], scores[order], drift, frac)
+
+
+def _text_only(index: PoolIndex, exclude: set[str], k: int, text_emb: np.ndarray, target: int,
+               confusers: list[int]) -> RerankResult:
+    """Top-k unlabeled pool images by text margin alone. The query image never enters."""
+    m = text_margin(index.emb, text_emb, target, confusers).astype(np.float32)
+    if exclude:
+        rows = [index.row[i] for i in exclude if i in index.row]
+        m[rows] = -np.inf
+    finite = np.isfinite(m)
+    k = min(k, int(finite.sum()))
+    if k <= 0:
+        return RerankResult([], np.array([], dtype=np.float32))
+    top = np.argpartition(-m, k - 1)[:k]
+    top = top[np.argsort(-m[top], kind="stable")]
+    return RerankResult([index.ids[r] for r in top], m[top], [], [float((m[finite] > 0).mean())])
