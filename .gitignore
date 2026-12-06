@@ -8,3 +8,4 @@ mlruns/
 *.pt
 *.npy
 .pytest_cache/
+artifacts/

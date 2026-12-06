@@ -38,6 +38,8 @@ Defined from the seed-set model on a held-out validation split, then frozen befo
 | Uncertainty | lowest max-softmax confidence |
 | CLIP mining | nearest neighbors of failing images, reranked, deduplicated |
 | CLIP mining, no dedup | same, without the dedup step (ablation) |
+| CLIP mining, pseudo rerank | relevance judged by neighbor rank, no text (ablation) |
+| CLIP mining, no rerank | plain nearest neighbors of the failure query (ablation) |
 
 ## Metrics
 
@@ -55,7 +57,17 @@ Defined from the seed-set model on a held-out validation split, then frozen befo
 - CLIP mining "works" only if its failure-slice gain beats **both** random and uncertainty, with the CI of the paired difference above zero, and the guardrail holds.
 - If it ties uncertainty sampling, that's the finding, and it gets reported as one.
 - If dedup doesn't matter (ablation CI overlaps zero), I say so.
+- Same for reranking: if text rerank doesn't beat pseudo rerank and no rerank, the reranker isn't earning its place, and I say so.
+- Guardrail margin: overall accuracy, paired against each baseline, must have a CI lower bound above -1 point.
 
 ## Amendments log
 
-(empty)
+**2026-12-05, before any real run.** Pinning down details the plan left open, now that the code exists:
+
+- **Reranking rule.** Pool labels can't be used, so relevance is judged by CLIP's text side. For a failing class c, the confusers are the 3 classes the current model most often predicts for c on val. A candidate's margin is cos(image, prompt for c) minus the max cos(image, prompt for a confuser). Each feedback round takes the top 50 candidates by margin with margin > 0 as relevant and the bottom 50 with margin < 0 as not relevant, then updates the query with Rocchio (alpha 1.0, beta 0.75, gamma 0.25). Two rounds. Final ranking is cosine to the updated query plus 0.5 x margin. CLIP never classifies anything that gets scored.
+- **Two rerank ablations added:** pseudo rerank (top neighbors relevant, far end not relevant, no text) and no rerank. They answer whether the text judge does any work.
+- **Queries.** One per failing class: the mean embedding of its misclassified val images under the current model. If none are wrong, all of that class's val images.
+- **Budget.** Split evenly across failing classes. If dedup leaves a class short, the leftover goes to other classes' next-best candidates, round robin, so every strategy spends exactly the same number of labels.
+- **Dedup.** Drop a candidate if its cosine to anything already picked or already labeled (seed plus earlier picks) is at or above 0.95.
+- **Near-duplicate guard.** If removing near-duplicates from test would drop more than 30% of it, the pipeline stops instead of continuing.
+- **Splits are fixed across seeds** (split_seed 42); seeds vary only training. Failure slices come from the seed-0 seed-set model and are frozen with a hash.

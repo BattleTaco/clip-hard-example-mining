@@ -4,6 +4,8 @@ My working order for this project. Each phase ends with a checkpoint: something 
 
 Rough time on the 5090: a weekend for phases 0 to 3, another for 4 to 6.
 
+**Update, 2026-12-05:** the code for every phase now exists and passes its tests on synthetic data. The phases map to stages of `scripts/run_all.py`: phase 0 and 1 are `prepare` and `embed`, phase 2's purity check is in `embed.json`, phase 3 is `slices`, phases 4 to 6 are `run` and `report`. The checkpoints below still apply: run one stage at a time on the real data and look at each output before moving on.
+
 ---
 
 ## Phase 0: Data
