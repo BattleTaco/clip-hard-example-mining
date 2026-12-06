@@ -26,6 +26,7 @@ resources:
 
 clip:
   model: openai/clip-vit-base-patch32
+  revision: 3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268   # Hub commit the full run's embeddings came from
   batch_size: 256
   num_workers: 8
 
@@ -68,6 +69,7 @@ strategies:
   - clip_mining_no_dedup
   - clip_mining_pseudo
   - clip_mining_no_rerank
+  - clip_text_only           # added 2026-12-06 before the report was read; secondary, see amendments log
 
 report:
   n_resamples: 10000

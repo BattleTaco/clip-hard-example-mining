@@ -29,6 +29,7 @@ resources:
 
 clip:
   model: openai/clip-vit-base-patch32
+  revision: 3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268
   batch_size: 256
   num_workers: 8
 
@@ -64,7 +65,7 @@ mining:
     text_weight: 0.5
 
 seeds: [0]
-strategies: [random, uncertainty, clip_mining, clip_mining_no_dedup, clip_mining_pseudo, clip_mining_no_rerank]
+strategies: [random, uncertainty, clip_mining, clip_mining_no_dedup, clip_mining_pseudo, clip_mining_no_rerank, clip_text_only]
 
 report:
   n_resamples: 2000

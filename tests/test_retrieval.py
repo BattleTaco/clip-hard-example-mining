@@ -125,3 +125,38 @@ def test_batch_diversity_bounds():
     v = np.eye(3, dtype=np.float32)
     assert abs(batch_diversity(v) - 1.0) < 1e-6
     assert abs(batch_diversity(np.repeat(v[:1], 3, 0))) < 1e-6
+
+
+def test_text_only_ranks_whole_pool_by_margin_and_ignores_query():
+    idx, emb = _index(n=300, d=16, seed=5)
+    rng = np.random.default_rng(6)
+    text = _unit(rng, 4, 16)
+    exclude = {"p0", "p1", "p2"}
+    a = rerank_class(idx, emb[10], exclude, k=20, mode="text_only", text_emb=text, target=1, confusers=[2, 3])
+    b = rerank_class(idx, emb[200], exclude, k=20, mode="text_only", text_emb=text, target=1, confusers=[2, 3])
+    assert a.ids == b.ids  # the image query plays no part
+    m = text_margin(emb, text, 1, [2, 3])
+    m[[0, 1, 2]] = -np.inf
+    assert a.ids == [f"p{i}" for i in np.argsort(-m, kind="stable")[:20]]
+    assert not exclude & set(a.ids)
+    assert np.all(np.diff(a.scores) <= 1e-6)
+
+
+def test_text_only_needs_text():
+    idx, emb = _index()
+    try:
+        rerank_class(idx, emb[0], set(), k=5, mode="text_only")
+    except ValueError:
+        return
+    raise AssertionError("text_only without text_emb should raise")
+
+
+def test_mine_batch_text_only_fills_budget():
+    idx, emb = _index(n=400, d=16, seed=7)
+    text = _unit(np.random.default_rng(8), 3, 16)
+    queries = {0: emb[0], 1: emb[1]}
+    picked, diag = mine_batch(idx, queries, 30, labeled={"p5"}, labeled_vecs=None,
+                              rerank_cfg={"mode": "text_only", "k": 100}, dedup=True, dedup_threshold=0.99,
+                              text_emb=text, confusers={0: [2], 1: [2]})
+    assert len(picked) == 30 and len(set(picked)) == 30 and "p5" not in picked
+    assert diag["shortfall"] == 0

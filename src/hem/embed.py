@@ -57,7 +57,7 @@ class ClipEmbedder:
     """CLIP through Hugging Face transformers."""
 
     def __init__(self, model_name: str, device: str = "cuda", batch_size: int = 256, num_workers: int = 4,
-                 model=None, processor=None):
+                 model=None, processor=None, revision: str | None = None):
         import torch
 
         self.name = model_name
@@ -67,8 +67,9 @@ class ClipEmbedder:
         if model is None or processor is None:
             from transformers import CLIPModel, CLIPProcessor
 
-            model = CLIPModel.from_pretrained(model_name)
-            processor = CLIPProcessor.from_pretrained(model_name)
+            # Pin the exact weights when the config gives a revision (a Hub commit hash).
+            model = CLIPModel.from_pretrained(model_name, revision=revision)
+            processor = CLIPProcessor.from_pretrained(model_name, revision=revision)
         self.model = model.to(self.device).eval()
         self.processor = processor
 

@@ -26,8 +26,9 @@ Every strategy spends the **same number of labels** per round, retrains from the
 | `clip_mining_no_dedup` | same, no dedup (ablation) |
 | `clip_mining_pseudo` | rerank without text (ablation) |
 | `clip_mining_no_rerank` | plain nearest neighbors (ablation) |
+| `clip_text_only` | CLIP zero-shot targeting of the failing classes, no image query (baseline for what the search adds) |
 
-5 seeds, 95% bootstrap CIs, and paired differences between strategies. The decision rules are written in [`docs/experiment_plan.md`](docs/experiment_plan.md) and applied by the report as written.
+5 seeds, 95% bootstrap CIs that resample both seeds and test images, and paired differences between strategies (with each seed's difference shown). The decision rules are written in [`docs/experiment_plan.md`](docs/experiment_plan.md) and applied by the report as written.
 
 ## Running it
 
