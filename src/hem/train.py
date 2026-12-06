@@ -99,6 +99,9 @@ def train_classifier(
         ImageList(paths, labels, train_tf), batch_size=cfg["batch_size"], shuffle=True,
         num_workers=cfg.get("num_workers", 4), generator=g, drop_last=len(paths) > cfg["batch_size"],
         pin_memory=device == "cuda",
+        # Keep workers alive across epochs. On Windows each new worker re-imports torch,
+        # which cost more than the training itself on the pilot.
+        persistent_workers=cfg.get("num_workers", 4) > 0,
     )
     opt = torch.optim.AdamW(model.parameters(), lr=float(cfg["lr"]), weight_decay=float(cfg.get("weight_decay", 0.05)))
     total = max(1, cfg["epochs"] * len(loader))

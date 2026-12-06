@@ -60,12 +60,21 @@ def apply_limits(cfg: dict) -> dict:
         torch.set_num_threads(int(r["cpu_threads"]))
         applied["cpu_threads"] = int(r["cpu_threads"])
 
-    if r.get("nice") and hasattr(os, "nice"):
-        try:
-            os.nice(int(r["nice"]))
-            applied["nice"] = int(r["nice"])
-        except OSError:
-            pass
+    if r.get("nice"):
+        if hasattr(os, "nice"):
+            try:
+                os.nice(int(r["nice"]))
+                applied["nice"] = int(r["nice"])
+            except OSError:
+                pass
+        else:  # Windows: no os.nice, so drop to below-normal priority if psutil is there
+            try:
+                import psutil
+
+                psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+                applied["priority"] = "below_normal"
+            except (ImportError, AttributeError, OSError):
+                pass
 
     if cfg.get("device", "cuda") == "cuda" and torch.cuda.is_available():
         free, total = free_vram_gb()
