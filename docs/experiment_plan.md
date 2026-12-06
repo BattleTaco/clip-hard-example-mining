@@ -90,3 +90,9 @@ Defined from the seed-set model on a held-out validation split, then frozen befo
 - **Context, not a test:** CLIP's own zero-shot accuracy on the test images (slices, untargeted, overall).
 - **Interpretation rule (A5):** the slices were chosen as the worst on val, so they regress toward the mean under every strategy. Results are stated as differences between strategies, never as gains from round 0.
 - Infrastructure: `peak_gpu_reserved_gb` is logged next to `peak_gpu_gb`; the CLIP Hub revision is pinned in the configs (the commit the full run's embeddings came from); every invocation appends git commit, dirty flag and versions to `provenance.jsonl`.
+
+**2026-12-06, before any full-run result was read.** Robustness replication (review item B1), declared now so it can't be chosen after the fact.
+
+- `configs/replicate_split7.yaml` reruns the whole pipeline with `split_seed: 7` (a different per-class sample of 600 images and a different seed/pool/val/test split) and nothing else changed. Its failure slices are frozen from its own seed-0 model, so they may differ from the main run's.
+- It is reported **separately**, as a replication, with the same decision rules and the same two-level CIs. It does not pool with the main run and cannot rescue or overturn the main verdict on its own. What gets reported is whether the sign and the verdict on the main comparisons (CLIP mining vs random, vs uncertainty, and vs `clip_text_only`) agree between the two splits.
+- If they disagree, the write-up says the result depends on the split.
