@@ -117,7 +117,7 @@ def listing_group(image_id: str) -> str:
 
 
 def make_group_split(manifest: pd.DataFrame, test_frac: float, val_frac: float, seed_frac: float, seed: int,
-                     groups: list[str] | np.ndarray) -> Split:
+                     groups: list[str] | np.ndarray, strict_sizes: bool = False) -> Split:
     """Like make_split, but whole groups (listings) go to one side, so no car is in both train and test.
 
     Per class, groups are shuffled and handed to test, then val, then seed until each reaches its
@@ -134,14 +134,79 @@ def make_group_split(manifest: pd.DataFrame, test_frac: float, val_frac: float, 
         members = cdf.groupby("g", sort=True)["id"].apply(list)
         order = rng.permutation(len(members))
         t, filled = 0, 0
+        fill = {name: 0 for name, _ in targets}
         for gi in order:
             ids = members.iloc[gi]
-            while t < len(targets) and filled >= targets[t][1]:
-                t, filled = t + 1, 0
-            name = targets[t][0] if t < len(targets) else "pool"
+            if strict_sizes:
+                # A group goes to the first of test, val, seed it fits into without overshooting;
+                # otherwise to the pool. Sizes land on target even when visual grouping makes
+                # large groups; large groups end up in the pool, never split.
+                name = next((n for n, cap in targets if fill[n] + len(ids) <= cap), "pool")
+                if name != "pool":
+                    fill[name] += len(ids)
+            else:
+                while t < len(targets) and filled >= targets[t][1]:
+                    t, filled = t + 1, 0
+                name = targets[t][0] if t < len(targets) else "pool"
+                filled += len(ids)
             out[name] += ids
-            filled += len(ids)
     return Split(sorted(out["seed"]), sorted(out["pool"]), sorted(out["val"]), sorted(out["test"]))
+
+
+def visual_groups(ids: list[str], emb: np.ndarray, threshold: float, base_groups: list[str] | None = None) -> list[str]:
+    """Join images that may show the same car: same model-year folder and CLIP cosine >= threshold.
+
+    Connected components, so chains join too. Starts from base_groups (the listing titles) when
+    given. Only compares within a folder: same-car photos found in the visual check always
+    shared a folder, and comparing across folders would merge different model years.
+    """
+    n = len(ids)
+    parent = list(range(n))
+
+    def find(a: int) -> int:
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    def union(a: int, b: int) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+
+    if base_groups is not None:
+        first: dict[str, int] = {}
+        for r, g in enumerate(base_groups):
+            union(first.setdefault(g, r), r)
+    folders: dict[str, list[int]] = {}
+    for r, i in enumerate(ids):
+        folders.setdefault(Path(i).parent.as_posix(), []).append(r)
+    emb = np.asarray(emb, dtype=np.float32)
+    for rows in folders.values():
+        if len(rows) < 2:
+            continue
+        rows_a = np.array(rows)
+        sims = emb[rows_a] @ emb[rows_a].T
+        a, b = np.where(np.triu(sims >= threshold, 1))
+        for x, y in zip(a, b):
+            union(int(rows_a[x]), int(rows_a[y]))
+    roots = [find(r) for r in range(n)]
+    return [f"v{r}" for r in roots]
+
+
+def cross_split_pairs(split: "Split", emb_of, threshold: float, chunk: int = 4096) -> int:
+    """Test images with an image outside test in the same folder at cosine >= threshold (residual leakage check)."""
+    others = split.seed_ids + split.val_ids + split.pool_ids
+    of = {}
+    for i in others:
+        of.setdefault(Path(i).parent.as_posix(), []).append(i)
+    mats = {f: emb_of(c) for f, c in of.items()}
+    n = 0
+    for tid in split.test_ids:
+        m = mats.get(Path(tid).parent.as_posix())
+        if m is not None and float((m @ emb_of([tid])[0]).max()) >= threshold:
+            n += 1
+    return n
 
 
 def drop_test_near_duplicates(split: Split, emb_of, threshold: float, chunk: int = 4096,

@@ -113,3 +113,58 @@ def test_group_split_keeps_groups_whole_and_classes_balanced():
         n_test = sum(y_of[i] == c for i in s.test_ids)
         assert abs(n_test - 0.15 * n_c) <= 6
     assert make_group_split(m, 0.15, 0.10, 0.10, seed=3, groups=groups) == s
+
+
+def test_visual_groups_join_close_pairs_within_a_folder_only():
+    from hem.data import visual_groups
+
+    v = np.eye(4, dtype=np.float32)
+    near = (v[0] + 0.1 * v[1]) / np.linalg.norm(v[0] + 0.1 * v[1])  # cosine ~0.995 to v[0]
+    ids = ["a_2007/x.jpg", "a_2007/y.jpg", "a_2008/z.jpg", "a_2007/w.jpg", "a_2007/t1_k.jpg", "a_2007/t1_m.jpg"]
+    emb = np.stack([v[0], near, v[0], v[2], v[3], v[1]])
+    base = [ids[0], ids[1], ids[2], ids[3], "t1", "t1"]
+    g = visual_groups(ids, emb, 0.9, base)
+    assert g[0] == g[1]          # same folder, close
+    assert g[2] != g[0]          # identical image but another folder (model year): not joined
+    assert g[3] != g[0]          # same folder, far
+    assert g[4] == g[5]          # base (listing) group kept even though far apart
+    assert len(set(g)) == 4
+
+
+def test_strict_group_split_hits_sizes_and_leaves_no_close_pair_across_test():
+    from hem.data import cross_split_pairs, make_group_split, visual_groups
+
+    rng = np.random.default_rng(1)
+    rows, emb = [], []
+    for c in range(3):
+        for car in range(80):
+            centre = rng.normal(size=16)
+            k = 40 if car == 0 else int(rng.integers(1, 5))   # one very large group per class
+            for j in range(k):
+                rows.append({"id": f"c{c}/car{car}_{j}.jpg", "y": c})
+                e = centre + 0.05 * rng.normal(size=16)
+                emb.append(e / np.linalg.norm(e))
+    m = pd.DataFrame(rows)
+    emb = np.asarray(emb, dtype=np.float32)
+    ids = m["id"].tolist()
+    g = visual_groups(ids, emb, 0.9)
+    s = make_group_split(m, 0.15, 0.10, 0.10, seed=0, groups=g, strict_sizes=True)
+    sets = s.all_sets()
+    side = {i: k for k, v in sets.items() for i in v}
+    assert sorted(side) == sorted(ids)
+    for grp in set(g):
+        assert len({side[i] for i, gg in zip(ids, g) if gg == grp}) == 1
+    y_of = dict(zip(ids, m["y"]))
+    for name, frac in [("test", 0.15), ("val", 0.10), ("seed", 0.10)]:
+        for c in range(3):
+            n_c = int((m["y"] == c).sum())
+            got = sum(y_of[i] == c for i in sets[name])
+            assert round(frac * n_c) - 4 <= got <= round(frac * n_c)   # never over target, close under
+    for c in range(3):  # the 40-image group can't fit test/val/seed targets here, so it lands in the pool
+        assert side[f"c{c}/car0_0.jpg"] == "pool"
+    row = {i: r for r, i in enumerate(ids)}
+    emb_of = lambda xs: emb[[row[i] for i in xs]]  # noqa: E731
+    assert cross_split_pairs(s, emb_of, 0.9) == 0
+    leaky = Split(s.seed_ids, s.pool_ids, s.val_ids, s.test_ids + ["c0/car0_0.jpg"])
+    leaky.pool_ids = [i for i in s.pool_ids if i != "c0/car0_0.jpg"]
+    assert cross_split_pairs(leaky, emb_of, 0.9) == 1
