@@ -4,7 +4,41 @@ Can you fix a model's failure cases faster by searching for more examples that l
 
 This is a public, from-scratch version of a pipeline I built in production for license plate and vehicle recognition. That one ran on private data, so nothing here comes from it: no code, no data, no numbers. Everything in this repo uses a public dataset, and every result has to reproduce from one command.
 
-**Status:** pipeline built and tested end to end on synthetic data (34 tests), with resource caps so it can share the GPU with other work. Next: the real run on VMMRdb. No results yet.
+**Status:** done. Three full runs on VMMRdb (100 classes, 60,000 images, 5 seeds each), with every analysis rule written down before the run it applies to. Results below; raw reports, per-round logs and checks in [`results/`](results/).
+
+## Results
+
+**Short answer:** searching near the failures does raise accuracy on the failing classes, and it does more than CLIP's text knowledge alone. But it gets there mostly by spending more of the label budget on those classes, at a cost of about 2 points on the other 80 classes. It is not a free win, and the pre-registered guardrail on overall accuracy fails in all three runs.
+
+Three runs, each 7 strategies × 5 seeds × 3 rounds of 500 labels, scored on the 20 classes the starting model got most wrong on validation ("slices"). Numbers are paired differences in accuracy at the final round, with 95% CIs from a bootstrap over seeds and test images.
+
+| Comparison | Main (split 42) | Replication (split 7) | Listing-grouped (split 42) |
+|---|---|---|---|
+| CLIP mining − random, slices | **+3.2** [+1.5, +4.8] | **+2.0** [+0.4, +3.6] | **+3.3** [+1.6, +4.8] |
+| CLIP mining − uncertainty, slices | **+1.9** [+0.3, +3.6] | +1.1 [−0.5, +2.7] | **+2.3** [+0.6, +4.0] |
+| CLIP mining − CLIP text-only, slices | **+1.9** [+0.1, +3.6] | **+1.9** [+0.3, +3.5] | **+2.7** [+0.8, +4.7] |
+| CLIP mining − random, overall | −0.9 [−1.6, −0.3] | −0.9 [−1.6, −0.3] | −0.9 [−1.7, −0.1] |
+| CLIP mining − uncertainty, overall | −1.9 [−2.5, −1.2] | −1.4 [−2.2, −0.6] | −1.7 [−2.4, −1.0] |
+| CLIP mining − random, the other 80 classes | −2.0 | −1.7 | −1.9 |
+| Verdict (rules applied as written) | helps slices, breaks guardrail | beats random, not uncertainty | helps slices, breaks guardrail |
+
+The listing-grouped run keeps all photos of a listing on one side of every split. It was added after a visual check found that about 1 in 5 test/pool pairs at CLIP cosine 0.90 to 0.95 were the same car from the same listing, and it was declared, with how it would be read, before it ran.
+
+**What this does show**
+
+- Beating random on the failing classes holds in all three runs, and every one of the 15 seeds agrees in sign.
+- The image search adds something CLIP's text side can't: mining beats ranking the pool by CLIP's zero-shot score for the failing class in all three runs. CLIP zero-shot accuracy on these classes is only about 0.26 to 0.29, so it doesn't know them well.
+- Beating uncertainty sampling on the failing classes holds in 2 of 3 runs and is positive in all 3, including the leakage-controlled run.
+
+**What it doesn't show**
+
+- **That mining picks better images.** Mining spent 666 to 775 of its 1,500 labels on the failing classes (random: about 300). Per extra label spent on those classes it gained 0.5 to 0.8 points per 100 labels, less than uncertainty sampling (0.9 to 1.4). The gain comes mainly from where the labels go.
+- **A free improvement.** The other 80 classes lose about 2 points against random in every run; the 1-point guardrail fails every time.
+- **That the extras matter.** Dedup made no difference in any run. Text-judged reranking never significantly beat the pseudo or no-rerank versions, and in the grouped run it was worse than plain nearest neighbours (−1.7 [−3.3, −0.1]). The simplest version, plain nearest neighbours of the misclassified validation images, did as well as anything.
+- **That leakage is fully ruled out.** About 65% of filenames have no listing title, so the grouped split can only keep titled listings together; untitled photos are guarded by the 0.95 near-duplicate filter alone. On test images with no pool photo at cosine ≥ 0.90, the edge over uncertainty is not significant in any run (main −0.4, split 7 −1.8, grouped +0.9; all CIs span zero), though that subset is half the size.
+- **Generality.** One dataset, one backbone (ResNet-18), one budget schedule, 20 frozen slice classes per run. About half the remaining errors on the failing classes are near-identical sibling models (F-250 vs F-350, Tahoe vs Yukon) that more labels may not fix; label noise is small (about 4 to 10% of errors in a spot check).
+
+**Checks:** each run's saved predictions reproduce its logged accuracies, batches are always exactly 500 unseen pool images, splits are disjoint, and frozen slices pass their hash (`scripts/verify_run.py`). A pair interrupted by a machine restart reran bit-identically. The order of events (plan, amendments, results) is in the amendments log of [`docs/experiment_plan.md`](docs/experiment_plan.md) and in this repo's commit history.
 
 ## The idea
 
@@ -34,7 +68,7 @@ Every strategy spends the **same number of labels** per round, retrains from the
 
 ```bash
 pip install -e .
-pytest                                                    # 34 tests
+pytest                                                    # 44 tests
 python scripts/run_all.py --config configs/smoke.yaml --smoke   # full pipeline on fake data, CPU
 python scripts/check_capacity.py --config configs/default.yaml   # is there room on the GPU right now?
 

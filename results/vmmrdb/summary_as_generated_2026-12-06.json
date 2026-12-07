@@ -1,0 +1,300 @@
+{
+ "n_seeds": 5,
+ "slice_classes": [
+  4,
+  19,
+  20,
+  21,
+  22,
+  26,
+  29,
+  33,
+  38,
+  39,
+  40,
+  43,
+  47,
+  48,
+  49,
+  50,
+  51,
+  74,
+  78,
+  95
+ ],
+ "n_test": 8597,
+ "n_test_slice": 1748,
+ "verdict": {
+  "ci_method": "two-level bootstrap over seeds and test images",
+  "per_seed": {
+   "clip_mining_minus_random_slice": [
+    0.017734553775743706,
+    0.03032036613272311,
+    0.04061784897025172,
+    0.03260869565217391,
+    0.036613272311212815
+   ],
+   "clip_mining_minus_random_overall": [
+    -0.011283005699662674,
+    -0.009305571711061998,
+    -0.0031406304524834246,
+    -0.014307316505757823,
+    -0.009305571711061998
+   ],
+   "clip_mining_minus_uncertainty_slice": [
+    0.017162471395881007,
+    0.016018306636155607,
+    0.02517162471395881,
+    0.02459954233409611,
+    0.014302059496567507
+   ],
+   "clip_mining_minus_uncertainty_overall": [
+    -0.02128649528905432,
+    -0.015819471908805397,
+    -0.014772595091310922,
+    -0.018494823775735723,
+    -0.023729207863208097
+   ],
+   "dedup_ablation_slice": [
+    -0.017162471395881007,
+    -0.016018306636155607,
+    0.012585812356979404,
+    0.0005720823798627002,
+    0.002860411899313501
+   ],
+   "rerank_text_minus_pseudo_slice": [
+    -0.006292906178489702,
+    -0.005148741418764302,
+    0.012585812356979404,
+    0.005720823798627002,
+    -0.015446224256292907
+   ],
+   "rerank_text_minus_none_slice": [
+    -0.008009153318077803,
+    0.002860411899313501,
+    -0.004576659038901602,
+    0.010297482837528604,
+    -0.014302059496567507
+   ],
+   "clip_mining_minus_random_rest": [
+    -0.018688859687545627,
+    -0.019418893269090378,
+    -0.01430865819827712,
+    -0.026281208935611037,
+    -0.02102496714848883
+   ],
+   "clip_mining_minus_random_slice_curve": [
+    0.01945080091533178,
+    0.02498093058733789,
+    0.03012967200610223,
+    0.024027459954233395,
+    0.026887871853546907
+   ],
+   "clip_mining_minus_uncertainty_rest": [
+    -0.031099430573806396,
+    -0.023945101474667836,
+    -0.024967148488830485,
+    -0.029493356694407943,
+    -0.0334355380347496
+   ],
+   "clip_mining_minus_uncertainty_slice_curve": [
+    0.02631578947368425,
+    0.01659038901601831,
+    0.0278413424866514,
+    0.018688024408848213,
+    0.007246376811594215
+   ],
+   "clip_mining_minus_text_only_slice": [
+    0.012585812356979404,
+    0.017162471395881007,
+    0.03318077803203661,
+    0.020594965675057208,
+    0.009725400457665904
+   ],
+   "text_only_minus_random_slice": [
+    0.005148741418764302,
+    0.013157894736842105,
+    0.007437070938215103,
+    0.012013729977116704,
+    0.02688787185354691
+   ]
+  },
+  "images_only": {
+   "clip_mining_minus_random_slice": {
+    "mean": 0.031578947368421054,
+    "lo": 0.019791189931350116,
+    "hi": 0.0437070938215103
+   },
+   "clip_mining_minus_random_overall": {
+    "mean": -0.009468419216005584,
+    "lo": -0.013795510061649413,
+    "hi": -0.005071536582528789
+   },
+   "clip_mining_minus_uncertainty_slice": {
+    "mean": 0.019450800915331808,
+    "lo": 0.006178489702517163,
+    "hi": 0.03306636155606407
+   },
+   "clip_mining_minus_uncertainty_overall": {
+    "mean": -0.018820518785622894,
+    "lo": -0.023543096428986852,
+    "hi": -0.013981621495870653
+   },
+   "dedup_ablation_slice": {
+    "mean": -0.003432494279176202,
+    "lo": -0.013043478260869566,
+    "hi": 0.006064073226544623
+   },
+   "rerank_text_minus_pseudo_slice": {
+    "mean": -0.0017162471395881006,
+    "lo": -0.012013729977116704,
+    "hi": 0.008581235697940504
+   },
+   "rerank_text_minus_none_slice": {
+    "mean": -0.0027459954233409623,
+    "lo": -0.012817505720823796,
+    "hi": 0.007437070938215104
+   },
+   "clip_mining_minus_random_rest": {
+    "mean": -0.0199445174478026,
+    "lo": -0.024353920280332897,
+    "hi": -0.015535114615272303
+   },
+   "clip_mining_minus_random_slice_curve": {
+    "mean": 0.02509534706331045,
+    "lo": 0.01704805491990847,
+    "hi": 0.033485888634630055
+   },
+   "clip_mining_minus_uncertainty_rest": {
+    "mean": -0.028588115053292455,
+    "lo": -0.03355234340779676,
+    "hi": -0.023682289385311722
+   },
+   "clip_mining_minus_uncertainty_slice_curve": {
+    "mean": 0.01933638443935927,
+    "lo": 0.010221205186880244,
+    "hi": 0.028528794813119745
+   },
+   "clip_mining_minus_text_only_slice": {
+    "mean": 0.018649885583524026,
+    "lo": 0.005606407322654462,
+    "hi": 0.03192219679633867
+   },
+   "text_only_minus_random_slice": {
+    "mean": 0.012929061784897026,
+    "lo": 0.0016018306636155612,
+    "hi": 0.024256292906178492
+   }
+  },
+  "secondary": {
+   "clip_mining_minus_random_rest": {
+    "mean": -0.0199445174478026,
+    "lo": -0.026690027741276094,
+    "hi": -0.013286611184114469
+   },
+   "clip_mining_minus_random_slice_curve": {
+    "mean": 0.025095347063310448,
+    "lo": 0.014797864225781849,
+    "hi": 0.03520213577421816
+   },
+   "clip_mining_minus_uncertainty_rest": {
+    "mean": -0.02858811505329245,
+    "lo": -0.035538034749598484,
+    "hi": -0.021696598043510002
+   },
+   "clip_mining_minus_uncertainty_slice_curve": {
+    "mean": 0.01933638443935927,
+    "lo": 0.006826849733028227,
+    "hi": 0.03150266971777268
+   },
+   "clip_mining_minus_text_only_slice": {
+    "mean": 0.01864988558352403,
+    "lo": 0.0014874141876430207,
+    "hi": 0.03581235697940503
+   },
+   "text_only_minus_random_slice": {
+    "mean": 0.012929061784897024,
+    "lo": -0.002860411899313501,
+    "hi": 0.028718535469107555
+   }
+  },
+  "clip_mining_minus_random_slice": {
+   "mean": 0.031578947368421054,
+   "lo": 0.015217391304347827,
+   "hi": 0.04794336384439355
+  },
+  "clip_mining_minus_random_overall": {
+   "mean": -0.009468419216005584,
+   "lo": -0.01584273583808305,
+   "hi": -0.0029079911597068744
+  },
+  "clip_mining_minus_uncertainty_slice": {
+   "mean": 0.019450800915331808,
+   "lo": 0.0029719679633867296,
+   "hi": 0.036041189931350116
+  },
+  "clip_mining_minus_uncertainty_overall": {
+   "mean": -0.01882051878562289,
+   "lo": -0.025451320227986504,
+   "hi": -0.012073979295102944
+  },
+  "dedup_ablation_slice": {
+   "mean": -0.003432494279176201,
+   "lo": -0.020251716247139586,
+   "hi": 0.012814645308924483
+  },
+  "rerank_text_minus_pseudo_slice": {
+   "mean": -0.0017162471395881006,
+   "lo": -0.017505720823798625,
+   "hi": 0.014416475972540047
+  },
+  "rerank_text_minus_none_slice": {
+   "mean": -0.002745995423340961,
+   "lo": -0.018077803203661327,
+   "hi": 0.012471395881006864
+  },
+  "secondary_findings": [
+   "Searching near the failures adds to CLIP text-only targeting on the slices.",
+   "On the untargeted classes, a drop of more than 0.01 against random can't be ruled out (mean -0.020, CI lower bound -0.027).",
+   "On the untargeted classes, a drop of more than 0.01 against uncertainty can't be ruled out (mean -0.029, CI lower bound -0.036)."
+  ],
+  "call": "CLIP mining helps the slices but breaks the overall-accuracy guardrail.",
+  "guardrail_margin": 0.01,
+  "caveats": []
+ },
+ "diagnostics": {
+  "clip_mining": {
+   "mining_precision": 0.5167,
+   "batch_diversity": 0.2327
+  },
+  "clip_mining_no_dedup": {
+   "mining_precision": 0.5037,
+   "batch_diversity": 0.2312
+  },
+  "clip_mining_no_rerank": {
+   "mining_precision": 0.5081,
+   "batch_diversity": 0.2234
+  },
+  "clip_mining_pseudo": {
+   "mining_precision": 0.5041,
+   "batch_diversity": 0.2249
+  },
+  "clip_text_only": {
+   "mining_precision": 0.3076,
+   "batch_diversity": 0.3493
+  },
+  "random": {
+   "mining_precision": 0.1999,
+   "batch_diversity": 0.3135
+  },
+  "uncertainty": {
+   "mining_precision": 0.2587,
+   "batch_diversity": 0.3275
+  }
+ },
+ "clip_zero_shot": {
+  "overall_acc": 0.348144701640107,
+  "slice_acc": 0.29347826086956524,
+  "rest_acc": 0.36209665644619654
+ }
+}

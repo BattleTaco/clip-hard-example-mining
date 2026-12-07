@@ -1,0 +1,147 @@
+{
+ "label_allocation": {
+  "random": {
+   "slice_labels_mean": 299.8,
+   "of_total": 1500
+  },
+  "uncertainty": {
+   "slice_labels_mean": 388.0,
+   "of_total": 1500,
+   "slice_gain_vs_random": 0.012128146453089244,
+   "extra_slice_labels_vs_random": 88.19999999999999,
+   "slice_points_per_100_extra_labels": 1.3750732940010484,
+   "rest_change_vs_random": 0.008643597605489852
+  },
+  "clip_mining": {
+   "slice_labels_mean": 775.0,
+   "of_total": 1500,
+   "slice_gain_vs_random": 0.031578947368421054,
+   "extra_slice_labels_vs_random": 475.2,
+   "slice_points_per_100_extra_labels": 0.6645401382243488,
+   "rest_change_vs_random": -0.0199445174478026
+  },
+  "clip_mining_no_dedup": {
+   "slice_labels_mean": 755.6,
+   "of_total": 1500,
+   "slice_gain_vs_random": 0.03501144164759725,
+   "extra_slice_labels_vs_random": 455.8,
+   "slice_points_per_100_extra_labels": 0.7681316728301284,
+   "rest_change_vs_random": -0.016323550883340632
+  },
+  "clip_mining_pseudo": {
+   "slice_labels_mean": 756.2,
+   "of_total": 1500,
+   "slice_gain_vs_random": 0.033295194508009156,
+   "extra_slice_labels_vs_random": 456.40000000000003,
+   "slice_points_per_100_extra_labels": 0.7295178463630402,
+   "rest_change_vs_random": -0.014513067601109651
+  },
+  "clip_mining_no_rerank": {
+   "slice_labels_mean": 762.2,
+   "of_total": 1500,
+   "slice_gain_vs_random": 0.034324942791762014,
+   "extra_slice_labels_vs_random": 462.40000000000003,
+   "slice_points_per_100_extra_labels": 0.742321427157483,
+   "rest_change_vs_random": -0.016235946853555262
+  },
+  "clip_text_only": {
+   "slice_labels_mean": 461.4,
+   "of_total": 1500,
+   "slice_gain_vs_random": 0.012929061784897024,
+   "extra_slice_labels_vs_random": 161.59999999999997,
+   "slice_points_per_100_extra_labels": 0.8000657045109546,
+   "rest_change_vs_random": -0.008176376113301211
+  }
+ },
+ "picked_near_test": {
+  "random": {
+   "picked_max_cos_to_test_p50": 0.8878190517425537,
+   "share_ge_0.90": 0.30733333333333335,
+   "share_ge_0.93": 0.023333333333333334
+  },
+  "uncertainty": {
+   "picked_max_cos_to_test_p50": 0.8776065111160278,
+   "share_ge_0.90": 0.19546666666666668,
+   "share_ge_0.93": 0.0148
+  },
+  "clip_mining": {
+   "picked_max_cos_to_test_p50": 0.9117351174354553,
+   "share_ge_0.90": 0.7765333333333333,
+   "share_ge_0.93": 0.10573333333333333
+  },
+  "clip_mining_no_dedup": {
+   "picked_max_cos_to_test_p50": 0.9120866060256958,
+   "share_ge_0.90": 0.7854666666666666,
+   "share_ge_0.93": 0.11106666666666666
+  },
+  "clip_mining_pseudo": {
+   "picked_max_cos_to_test_p50": 0.9139710664749146,
+   "share_ge_0.90": 0.8512,
+   "share_ge_0.93": 0.1164
+  },
+  "clip_mining_no_rerank": {
+   "picked_max_cos_to_test_p50": 0.9123424291610718,
+   "share_ge_0.90": 0.8009333333333334,
+   "share_ge_0.93": 0.10453333333333334
+  },
+  "clip_text_only": {
+   "picked_max_cos_to_test_p50": 0.8764327764511108,
+   "share_ge_0.90": 0.18826666666666667,
+   "share_ge_0.93": 0.014133333333333333
+  }
+ },
+ "near_dup_sensitivity": {
+  "n_test_with_pool_neighbour_0.90_0.95": 4474,
+  "n_slice_test_kept": 832,
+  "n_slice_test": 1748,
+  "clip_minus_random_slice_all": [
+   0.0316,
+   0.0151,
+   0.0482
+  ],
+  "clip_minus_uncertainty_slice_all": [
+   0.0195,
+   0.0027,
+   0.036
+  ],
+  "clip_minus_random_slice_no_close_neighbour": [
+   0.0202,
+   -0.0038,
+   0.0435
+  ],
+  "clip_minus_uncertainty_slice_no_close_neighbour": [
+   -0.0038,
+   -0.0274,
+   0.0209
+  ]
+ },
+ "precision_vs_gain": {
+  "pearson_r_all": 0.7265668909365536,
+  "by_strategy": {
+   "clip_mining": {
+    "precision": 0.5167,
+    "slice_gain_vs_random": 0.0316
+   },
+   "clip_mining_no_dedup": {
+    "precision": 0.5037,
+    "slice_gain_vs_random": 0.035
+   },
+   "clip_mining_no_rerank": {
+    "precision": 0.5081,
+    "slice_gain_vs_random": 0.0343
+   },
+   "clip_mining_pseudo": {
+    "precision": 0.5041,
+    "slice_gain_vs_random": 0.0333
+   },
+   "clip_text_only": {
+    "precision": 0.3076,
+    "slice_gain_vs_random": 0.0129
+   },
+   "uncertainty": {
+    "precision": 0.2587,
+    "slice_gain_vs_random": 0.0121
+   }
+  }
+ }
+}
