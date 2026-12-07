@@ -1,0 +1,403 @@
+{
+ "n_seeds": 5,
+ "slice_classes": [
+  5,
+  16,
+  18,
+  20,
+  22,
+  29,
+  33,
+  34,
+  38,
+  39,
+  40,
+  43,
+  47,
+  48,
+  50,
+  51,
+  56,
+  78,
+  79,
+  95
+ ],
+ "n_test": 8925,
+ "n_test_slice": 1791,
+ "verdict": {
+  "ci_method": "two-level bootstrap over seeds and test images",
+  "per_seed": {
+   "clip_mining_minus_random_slice": [
+    0.03908431044109436,
+    0.04690117252931323,
+    0.06365159128978225,
+    0.044109436069235064,
+    0.05080960357342267
+   ],
+   "clip_mining_minus_random_overall": [
+    -0.005938375350140056,
+    -0.005938375350140056,
+    -0.0033613445378151263,
+    -0.0014565826330532213,
+    -0.00649859943977591
+   ],
+   "clip_mining_minus_uncertainty_slice": [
+    0.009491903964265773,
+    0.030709101060859854,
+    0.0480178671133445,
+    0.030709101060859854,
+    0.02847571189279732
+   ],
+   "clip_mining_minus_uncertainty_overall": [
+    -0.021848739495798318,
+    -0.030140056022408962,
+    -0.011092436974789916,
+    -0.014677871148459384,
+    -0.018711484593837535
+   ],
+   "dedup_ablation_slice": [
+    0.009491903964265773,
+    0.018425460636515914,
+    0.0027917364600781687,
+    0.01675041876046901,
+    -0.0005583472920156337
+   ],
+   "rerank_text_minus_pseudo_slice": [
+    0.003908431044109436,
+    0.01060859854829704,
+    -0.005025125628140704,
+    0.012841987716359575,
+    0.011166945840312675
+   ],
+   "rerank_text_minus_none_slice": [
+    -0.0072585147962032385,
+    0.011166945840312675,
+    0.017308766052484645,
+    0.008375209380234505,
+    -0.0016750418760469012
+   ],
+   "clip_mining_minus_random_rest": [
+    -0.017241379310344827,
+    -0.01920381272778245,
+    -0.020185029436501262,
+    -0.012895991028875805,
+    -0.020885898514157557
+   ],
+   "clip_mining_minus_random_slice_curve": [
+    0.02754513307277125,
+    0.040201005025125636,
+    0.04578447794528193,
+    0.03536199516099019,
+    0.040201005025125656
+   ],
+   "clip_mining_minus_uncertainty_rest": [
+    -0.02971684889262686,
+    -0.045416316232127836,
+    -0.02593215587328287,
+    -0.02607232968881413,
+    -0.03055789178581441
+   ],
+   "clip_mining_minus_uncertainty_slice_curve": [
+    0.01005025125628142,
+    0.025497859668713953,
+    0.04057323655313604,
+    0.030150753768844244,
+    0.02010050251256278
+   ],
+   "clip_mining_minus_text_only_slice": [
+    0.03461753210496929,
+    0.02680067001675042,
+    0.018425460636515914,
+    0.017308766052484645,
+    0.02233389168062535
+   ],
+   "text_only_minus_random_slice": [
+    0.00446677833612507,
+    0.020100502512562814,
+    0.04522613065326633,
+    0.02680067001675042,
+    0.02847571189279732
+   ]
+  },
+  "images_only": {
+   "clip_mining_minus_random_slice": {
+    "mean": 0.04891122278056951,
+    "lo": 0.03606923506420994,
+    "hi": 0.06186487995533222
+   },
+   "clip_mining_minus_random_overall": {
+    "mean": -0.004638655462184875,
+    "lo": -0.009254901960784313,
+    "hi": -8.963585434173727e-05
+   },
+   "clip_mining_minus_uncertainty_slice": {
+    "mean": 0.02948073701842546,
+    "lo": 0.016080402010050253,
+    "hi": 0.042992741485203795
+   },
+   "clip_mining_minus_uncertainty_overall": {
+    "mean": -0.019294117647058823,
+    "lo": -0.024358543417366943,
+    "hi": -0.014341176470588243
+   },
+   "dedup_ablation_slice": {
+    "mean": 0.009380234505862646,
+    "lo": -0.0002233389168062537,
+    "hi": 0.019207146845337805
+   },
+   "rerank_text_minus_pseudo_slice": {
+    "mean": 0.006700167504187606,
+    "lo": -0.004020100502512564,
+    "hi": 0.0175321049692909
+   },
+   "rerank_text_minus_none_slice": {
+    "mean": 0.005583472920156338,
+    "lo": -0.005025125628140704,
+    "hi": 0.016080402010050253
+   },
+   "clip_mining_minus_random_rest": {
+    "mean": -0.01808242220353238,
+    "lo": -0.02268012335295767,
+    "hi": -0.013427950658816943
+   },
+   "clip_mining_minus_random_slice_curve": {
+    "mean": 0.03781872324585892,
+    "lo": 0.028289596128792113,
+    "hi": 0.047423227247347835
+   },
+   "clip_mining_minus_uncertainty_rest": {
+    "mean": -0.03153910849453322,
+    "lo": -0.03675357443229605,
+    "hi": -0.026380712082982895
+   },
+   "clip_mining_minus_uncertainty_slice_curve": {
+    "mean": 0.025274520751907687,
+    "lo": 0.015745393634840874,
+    "hi": 0.03487809417457659
+   },
+   "clip_mining_minus_text_only_slice": {
+    "mean": 0.023897264098269123,
+    "lo": 0.01060859854829704,
+    "hi": 0.0371859296482412
+   },
+   "text_only_minus_random_slice": {
+    "mean": 0.025013958682300393,
+    "lo": 0.013288665549972085,
+    "hi": 0.036739251814628705
+   }
+  },
+  "secondary": {
+   "clip_mining_minus_random_rest": {
+    "mean": -0.01808242220353238,
+    "lo": -0.024250070086907764,
+    "hi": -0.011634426689094476
+   },
+   "clip_mining_minus_random_slice_curve": {
+    "mean": 0.03781872324585893,
+    "lo": 0.02523636702028661,
+    "hi": 0.050288479434208076
+   },
+   "clip_mining_minus_uncertainty_rest": {
+    "mean": -0.03153910849453322,
+    "lo": -0.04098682366134006,
+    "hi": -0.02307261003644519
+   },
+   "clip_mining_minus_uncertainty_slice_curve": {
+    "mean": 0.025274520751907684,
+    "lo": 0.01090638377070538,
+    "hi": 0.03964358831193001
+   },
+   "clip_mining_minus_text_only_slice": {
+    "mean": 0.023897264098269123,
+    "lo": 0.006811836962590731,
+    "hi": 0.04087381351200443
+   },
+   "text_only_minus_random_slice": {
+    "mean": 0.02501395868230039,
+    "lo": 0.0056951423785594636,
+    "hi": 0.04388609715242882
+   }
+  },
+  "clip_mining_minus_random_slice": {
+   "mean": 0.048911222780569516,
+   "lo": 0.031487995533221666,
+   "hi": 0.06655499720826354
+  },
+  "clip_mining_minus_random_overall": {
+   "mean": -0.004638655462184874,
+   "lo": -0.010733893557422968,
+   "hi": 0.0012773109243697477
+  },
+  "clip_mining_minus_uncertainty_slice": {
+   "mean": 0.02948073701842546,
+   "lo": 0.010161920714684535,
+   "hi": 0.04902289223897264
+  },
+  "clip_mining_minus_uncertainty_overall": {
+   "mean": -0.019294117647058823,
+   "lo": -0.027944537815126052,
+   "hi": -0.010980392156862745
+  },
+  "dedup_ablation_slice": {
+   "mean": 0.009380234505862646,
+   "lo": -0.005248464544946957,
+   "hi": 0.02434394193188163
+  },
+  "rerank_text_minus_pseudo_slice": {
+   "mean": 0.006700167504187605,
+   "lo": -0.008263539921831379,
+   "hi": 0.022110552763819097
+  },
+  "rerank_text_minus_none_slice": {
+   "mean": 0.005583472920156337,
+   "lo": -0.010385259631490788,
+   "hi": 0.020993858179787828
+  },
+  "secondary_findings": [
+   "Searching near the failures adds to CLIP text-only targeting on the slices.",
+   "On the untargeted classes, a drop of more than 0.01 against random can't be ruled out (mean -0.018, CI lower bound -0.024).",
+   "On the untargeted classes, a drop of more than 0.01 against uncertainty can't be ruled out (mean -0.032, CI lower bound -0.041)."
+  ],
+  "call": "CLIP mining helps the slices but breaks the overall-accuracy guardrail.",
+  "guardrail_margin": 0.01,
+  "caveats": []
+ },
+ "diagnostics": {
+  "clip_mining": {
+   "mining_precision": 0.5145,
+   "batch_diversity": 0.2436
+  },
+  "clip_mining_no_dedup": {
+   "mining_precision": 0.5128,
+   "batch_diversity": 0.2433
+  },
+  "clip_mining_no_rerank": {
+   "mining_precision": 0.5248,
+   "batch_diversity": 0.2362
+  },
+  "clip_mining_pseudo": {
+   "mining_precision": 0.5228,
+   "batch_diversity": 0.2375
+  },
+  "clip_text_only": {
+   "mining_precision": 0.3252,
+   "batch_diversity": 0.3648
+  },
+  "random": {
+   "mining_precision": 0.1987,
+   "batch_diversity": 0.3116
+  },
+  "uncertainty": {
+   "mining_precision": 0.2359,
+   "batch_diversity": 0.3263
+  }
+ },
+ "clip_zero_shot": {
+  "overall_acc": 0.36100840336134454,
+  "slice_acc": 0.30597431602456726,
+  "rest_acc": 0.37482478273058595
+ },
+ "exploratory": {
+  "label_allocation": {
+   "random": {
+    "slice_labels": 298.0,
+    "total_labels": 1500
+   },
+   "uncertainty": {
+    "slice_labels": 353.8,
+    "total_labels": 1500,
+    "slice_gain_vs_random": 0.019430485762144054,
+    "rest_change_vs_random": 0.01345668629100084,
+    "slice_points_per_100_extra_slice_labels": 3.482165907194274
+   },
+   "clip_mining": {
+    "slice_labels": 771.8,
+    "total_labels": 1500,
+    "slice_gain_vs_random": 0.048911222780569516,
+    "rest_change_vs_random": -0.01808242220353238,
+    "slice_points_per_100_extra_slice_labels": 1.0323179143218557
+   },
+   "clip_mining_no_dedup": {
+    "slice_labels": 769.2,
+    "total_labels": 1500,
+    "slice_gain_vs_random": 0.039530988274706864,
+    "rest_change_vs_random": -0.02338099243061396,
+    "slice_points_per_100_extra_slice_labels": 0.8389428750998909
+   },
+   "clip_mining_pseudo": {
+    "slice_labels": 784.2,
+    "total_labels": 1500,
+    "slice_gain_vs_random": 0.04221105527638191,
+    "rest_change_vs_random": -0.020885898514157557,
+    "slice_points_per_100_extra_slice_labels": 0.8681829550880689
+   },
+   "clip_mining_no_rerank": {
+    "slice_labels": 787.2,
+    "total_labels": 1500,
+    "slice_gain_vs_random": 0.04332774986041318,
+    "rest_change_vs_random": -0.02091393327726381,
+    "slice_points_per_100_extra_slice_labels": 0.8856858107198115
+   },
+   "clip_text_only": {
+    "slice_labels": 487.8,
+    "total_labels": 1500,
+    "slice_gain_vs_random": 0.02501395868230039,
+    "rest_change_vs_random": -0.010008410428931875,
+    "slice_points_per_100_extra_slice_labels": 1.3179114163488086
+   }
+  },
+  "near_copy_sensitivity": {
+   "threshold": 0.9,
+   "n_slice_test": 1791,
+   "n_slice_test_kept": 930,
+   "clip_mining_minus_random_slice": {
+    "mean": 0.04129032258064516,
+    "lo": 0.017204301075268817,
+    "hi": 0.06516129032258064,
+    "per_seed": [
+     0.024731182795698924,
+     0.03978494623655914,
+     0.05161290322580645,
+     0.02795698924731183,
+     0.06236559139784946
+    ]
+   },
+   "clip_mining_minus_uncertainty_slice": {
+    "mean": 0.01935483870967742,
+    "lo": -0.006236559139784946,
+    "hi": 0.04387096774193548,
+    "per_seed": [
+     -0.004301075268817204,
+     0.03333333333333333,
+     0.03118279569892473,
+     0.01935483870967742,
+     0.017204301075268817
+    ]
+   },
+   "clip_mining_minus_clip_text_only_slice": {
+    "mean": 0.005376344086021506,
+    "lo": -0.016994623655913976,
+    "hi": 0.028817204301075268,
+    "per_seed": [
+     0.01935483870967742,
+     0.013978494623655914,
+     -0.0064516129032258064,
+     0.001075268817204301,
+     -0.001075268817204301
+    ]
+   },
+   "uncertainty_minus_random_slice": {
+    "mean": 0.02193548387096774,
+    "lo": -0.0010752688172043002,
+    "hi": 0.044946236559139784,
+    "per_seed": [
+     0.02903225806451613,
+     0.0064516129032258064,
+     0.02043010752688172,
+     0.008602150537634409,
+     0.04516129032258064
+    ]
+   }
+  }
+ }
+}
