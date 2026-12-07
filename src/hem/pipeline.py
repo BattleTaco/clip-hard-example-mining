@@ -13,8 +13,8 @@ import pandas as pd
 
 from .config import artifacts_dir
 from .data import (
-    Split, build_manifest, drop_test_near_duplicates, listing_group, make_group_split, make_split, manifest_hash,
-    scan_image_folders,
+    Split, build_manifest, cross_split_pairs, drop_test_near_duplicates, listing_group, make_group_split, make_split,
+    manifest_hash, scan_image_folders, visual_groups,
 )
 from .embed import EmbeddingStore, class_prompt, load_or_compute
 from .evaluate import define_failure_slices, freeze_slices, load_slices, per_class_accuracy
@@ -59,15 +59,50 @@ def stage_embed(cfg: dict, embedder) -> dict:
     text = embedder.embed_texts([class_prompt(c) for c in classes])
     np.save(out / "text_emb.npy", text)
 
-    split = Split.load(out / "split_before_dedup.json")
+    d = cfg["dataset"]
+    grouping = {}
+    if d.get("visual_group_threshold"):
+        # Stronger leakage control: rebuild the split so photos that may show the same car (same
+        # model-year folder and close in CLIP space, or the same listing title) stay on one side.
+        ids = manifest["id"].tolist()
+        base = [listing_group(i) for i in ids] if d.get("group_by_listing") else None
+        groups = visual_groups(ids, store(ids), float(d["visual_group_threshold"]), base)
+        split = make_group_split(manifest, d["test_frac"], d["val_frac"], d["seed_frac"], cfg["split_seed"], groups,
+                                 strict_sizes=True)
+        check_class_shares(manifest, split, d)
+        split.save(out / "split_before_dedup.json")
+        sizes = pd.Series(groups).value_counts()
+        grouping = {"visual_group_threshold": float(d["visual_group_threshold"]), "n_groups": int(len(sizes)),
+                    "largest_group": int(sizes.max()), "images_in_multi_image_groups": int(sizes[sizes > 1].sum())}
+    else:
+        split = Split.load(out / "split_before_dedup.json")
     split = drop_test_near_duplicates(split, store, float(cfg["dataset"]["near_dup_threshold"]))
     split.save(out / "split.json")
+    if grouping:
+        # Residual check: test images that still have a same-folder image outside test this close.
+        for thr in (0.85, 0.90):
+            grouping[f"test_with_same_folder_neighbour_outside_test_ge_{thr}"] = cross_split_pairs(split, store, thr)
 
     purity = neighbor_purity(manifest, split, store, k=10)
     info = {"embedder": embedder.name, "test_dropped_near_dups": len(split.dropped_test_near_dups),
             "split_sizes": {k: len(v) for k, v in split.all_sets().items()}, "neighbor_purity": purity}
+    if grouping:
+        info["grouping"] = grouping
     (out / "embed.json").write_text(json.dumps(info, indent=1))
     return info
+
+
+def check_class_shares(manifest: pd.DataFrame, split: Split, d: dict, min_share: float = 0.8) -> None:
+    """Stop if grouping left a class with too few test, val or seed images (groups too big to place)."""
+    y_of = dict(zip(manifest["id"], manifest["y"].astype(int)))
+    n_c = manifest["y"].value_counts()
+    for name, ids, frac in [("test", split.test_ids, d["test_frac"]), ("val", split.val_ids, d["val_frac"]),
+                            ("seed", split.seed_ids, d["seed_frac"])]:
+        got = pd.Series([y_of[i] for i in ids], dtype=int).value_counts()
+        for c, n in n_c.items():
+            if got.get(c, 0) < min_share * round(frac * n):
+                raise ValueError(f"grouped split gave class {c} only {got.get(c, 0)} {name} images "
+                                 f"(target {round(frac * n)}); groups are too large, check the threshold")
 
 
 def neighbor_purity(manifest: pd.DataFrame, split: Split, store: EmbeddingStore, k: int) -> dict:
