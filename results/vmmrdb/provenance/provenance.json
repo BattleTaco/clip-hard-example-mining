@@ -1,0 +1,12 @@
+﻿{
+    "git_commit":  "f38eb9cdfe0c1e6b42d6531e2c111af14db989c8",
+    "git_dirty":  false,
+    "clip_hf_revision":  "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+    "vmmrdb_zip_sha256":  "162bcd8a3ba61d52b9529cba96bfa6ed031d8375c3306340d0fdc1e0c638014a",
+    "vmmrdb_zip_bytes":  12354779003,
+    "vmmrdb_source":  "https://www.dropbox.com/s/uwa7c5uz7cac7cw/VMMRdb.zip",
+    "gpu_driver":  "NVIDIA GeForce RTX 5090, 621.47",
+    "python_torch_cuda_cudnn":  "3.11.9 2.11.0+cu128 12.8 91900",
+    "os":  "Microsoft Windows NT 10.0.26300.0",
+    "recorded":  "2026-12-06T10:04:08.5257921-06:00"
+}
