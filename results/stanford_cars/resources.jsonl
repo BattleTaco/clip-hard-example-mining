@@ -1,0 +1,5 @@
+{"stage": "prepare", "minutes": 0.01, "max_workers": 6, "cpu_threads": 8, "priority": "below_normal", "free_vram_gb_at_start": 30.3, "total_vram_gb": 31.8, "gpu_cap_gb": 6.4, "peak_gpu_gb": 0.0, "peak_gpu_reserved_gb": 0.0}
+{"stage": "embed", "minutes": 0.72, "max_workers": 6, "cpu_threads": 8, "priority": "below_normal", "free_vram_gb_at_start": 30.3, "total_vram_gb": 31.8, "gpu_cap_gb": 6.4, "peak_gpu_gb": 1.27, "peak_gpu_reserved_gb": 1.36}
+{"stage": "slices", "minutes": 1.08, "max_workers": 6, "cpu_threads": 8, "priority": "below_normal", "free_vram_gb_at_start": 30.3, "total_vram_gb": 31.8, "gpu_cap_gb": 6.4, "peak_gpu_gb": 2.21, "peak_gpu_reserved_gb": 4.14}
+{"stage": "run", "minutes": 177.96, "max_workers": 6, "cpu_threads": 8, "priority": "below_normal", "free_vram_gb_at_start": 30.3, "total_vram_gb": 31.8, "gpu_cap_gb": 6.4, "peak_gpu_gb": 2.21, "peak_gpu_reserved_gb": 4.15}
+{"stage": "report", "minutes": 0.8, "max_workers": 6, "cpu_threads": 8, "priority": "below_normal", "free_vram_gb_at_start": 30.3, "total_vram_gb": 31.8, "gpu_cap_gb": 6.4, "peak_gpu_gb": 0.02, "peak_gpu_reserved_gb": 4.15}
