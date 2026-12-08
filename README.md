@@ -8,6 +8,8 @@ This is a public, from-scratch version of a pipeline I built in production for l
 
 **Status:** done. Five full runs on VMMRdb (100 classes, 60,000 images, 5 seeds each) and one on Stanford Cars (196 classes, 16,185 images), with every analysis rule written down before the run it applies to. Results below; raw reports, per-round logs and checks in [`results/`](results/).
 
+**Write-up:** [`paper/main.pdf`](paper/main.pdf) (LaTeX source in [`paper/`](paper/)). **Tool:** the method that did best here, plain CLIP nearest neighbours of the failures, is packaged as a small open-source app with a CLI and a local web UI: [clip-failure-search](https://github.com/BattleTaco/clip-failure-search).
+
 ## Results
 
 **Short answer:** searching near the failures does raise accuracy on the failing classes, and it does more than CLIP's text knowledge alone. But it gets there mostly by spending more of the label budget on those classes, at a cost of about 2 points on the other 80 classes. It is not a free win, and the pre-registered guardrail on overall accuracy fails in all five runs. The advantage held, and grew, in the run with the strongest leakage control. With a ResNet-50 classifier it still beats random and CLIP text-only, but its edge over uncertainty sampling is no longer significant. On a second dataset, Stanford Cars, the edge over random and uncertainty is much larger (+10 points) and holds, but there it can't be told apart from CLIP's text knowledge alone, and the guardrail fails again (see [below](#second-dataset-stanford-cars)).
