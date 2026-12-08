@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this code or its results, please cite it as below."
+title: "clip-hard-example-mining: CLIP failure mining against random and uncertainty sampling at a fixed label budget"
+authors:
+  - family-names: Ramirez
+    given-names: Michael
+    orcid: "https://orcid.org/0009-0009-6923-1062"
+license: MIT
+repository-code: "https://github.com/BattleTaco/clip-hard-example-mining"
+date-released: 2026-12-08
+keywords:
+  - active learning
+  - hard example mining
+  - CLIP
+  - data curation
+  - fine-grained classification
+  - pre-registration
