@@ -27,6 +27,10 @@ ALLOWED = {
     "resnet50_visual.yaml": {"dataset.group_by_listing", "dataset.visual_group_threshold", "paths.artifacts",
                              "tracking.experiment", "classifier.backbone", "classifier.batch_size",
                              "classifier.eval_batch_size"},
+    "stanford_cars.yaml": {"dataset.name", "dataset.root", "dataset.label", "dataset.n_classes",
+                           "dataset.group_by_listing",
+                           "dataset.visual_group_threshold", "paths.artifacts", "tracking.experiment",
+                           "mining.budget_per_round", "failure_slices.n_worst_classes"},
 }
 
 
