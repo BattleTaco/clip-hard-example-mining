@@ -1,8 +1,28 @@
 # clip-hard-example-mining
 
+[![tests](https://github.com/BattleTaco/clip-hard-example-mining/actions/workflows/tests.yml/badge.svg)](https://github.com/BattleTaco/clip-hard-example-mining/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24983331.svg)](https://doi.org/10.5281/zenodo.24983331)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
+![Pre-registered](https://img.shields.io/badge/analysis-pre--registered-success.svg)
+![Runs: 6](https://img.shields.io/badge/runs-6%20%C3%97%205%20seeds-informative.svg)
 
 Can you fix a model's failure cases faster by searching for more examples that look like them, instead of labeling data at random?
+
+![What random sampling and CLIP mining picked, and what it bought](results/figures/showcase.gif)
+
+## At a glance
+
+| | |
+|---|---|
+| **Question** | Does labeling look-alikes of a model's failures beat labeling at random, for the same budget? |
+| **Data** | VMMRdb (100 classes, 60,000 photos) and Stanford Cars (196 classes, 16,185 photos) |
+| **Setup** | 7 strategies × 5 seeds × 3 rounds, every analysis rule written down before the run |
+| **Answer** | Yes on the failing classes (+2 to +5 points on VMMRdb, about +10 on Stanford Cars), but the other classes lose about 2 points and the guardrail on overall accuracy fails |
+| **Why** | Mostly where the labels go (about half land on failing classes, against 20% at random), not better images |
+| **Reproduce** | `python scripts/run_all.py --config configs/<run>.yaml`, then `python scripts/verify_run.py . configs/<run>.yaml` (see [running](docs/running.md)); animation from `python scripts/make_showcase_gif.py` |
+
+The animation uses real saved round-1 batches from the visual-grouped run, 24 images drawn at random from each, so none are hand-picked.
 
 This is a public, from-scratch version of a pipeline I built in production for license plate and vehicle recognition. That one ran on private data, so nothing here comes from it: no code, no data, no numbers. Everything in this repo uses a public dataset, and every result has to reproduce from one command.
 
