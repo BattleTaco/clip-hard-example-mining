@@ -8,6 +8,7 @@ authors:
 license: MIT
 repository-code: "https://github.com/BattleTaco/clip-hard-example-mining"
 version: 1.1.0
+doi: 10.5281/zenodo.24983331
 date-released: 2026-12-08
 keywords:
   - active learning
@@ -16,3 +17,4 @@ keywords:
   - data curation
   - fine-grained classification
   - pre-registration
+# Concept DOI, all versions: 10.5281/zenodo.24983331. v1.1.0: 10.5281/zenodo.24983520.
