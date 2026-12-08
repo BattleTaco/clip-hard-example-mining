@@ -1,5 +1,7 @@
 # clip-hard-example-mining
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24983331.svg)](https://doi.org/10.5281/zenodo.24983331)
+
 Can you fix a model's failure cases faster by searching for more examples that look like them, instead of labeling data at random?
 
 This is a public, from-scratch version of a pipeline I built in production for license plate and vehicle recognition. That one ran on private data, so nothing here comes from it: no code, no data, no numbers. Everything in this repo uses a public dataset, and every result has to reproduce from one command.
