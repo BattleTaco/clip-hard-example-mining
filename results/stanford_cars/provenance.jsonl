@@ -1,0 +1,1 @@
+{"time": "2026-12-08T09:04:07-0600", "argv": ["--config", "configs\\stanford_cars.yaml"], "stage": "all", "git_commit": "411d7f06987b83b9d4bcf771e32b61711b41fe99", "git_dirty": false, "python": "3.11.9", "torch": "2.11.0+cu128", "cuda": "12.8", "cudnn": 91900, "platform": "Windows-10-10.0.26300-SP0"}
