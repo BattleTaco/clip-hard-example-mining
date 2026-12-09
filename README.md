@@ -28,7 +28,7 @@ This is a public, from-scratch version of a pipeline I built in production for l
 
 **Status:** done. Five full runs on VMMRdb (100 classes, 60,000 images, 5 seeds each) and one on Stanford Cars (196 classes, 16,185 images), with every analysis rule written down before the run it applies to. Results below; raw reports, per-round logs and checks in [`results/`](results/).
 
-**Write-up:** [`paper/main.pdf`](paper/main.pdf) (LaTeX source in [`paper/`](paper/)). **Tool:** the method that did best here, plain CLIP nearest neighbours of the failures, is packaged as a small open-source app with a CLI and a local web UI: [clip-failure-search](https://github.com/BattleTaco/clip-failure-search).
+**Write-up:** [`paper/main.pdf`](paper/main.pdf) (LaTeX source in [`paper/`](paper/)). **Tool:** the method that did best here, plain CLIP nearest neighbours of the failures, is packaged as a small open-source app with a CLI and a local web UI: [clip-failure-search](https://github.com/BattleTaco/clip-failure-search), and you can try it in your browser on the [Hugging Face Space](https://huggingface.co/spaces/battletaco/clip-failure-search).
 
 ## Results
 
